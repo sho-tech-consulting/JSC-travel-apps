@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   IconBell,
   IconChevronDown,
@@ -207,24 +207,29 @@ function Sidebar({ active, open, onClose }: { active: NavKey; open: boolean; onC
             const on = key === active;
             const firstOfGroup = i === 0 || NAV[i - 1].group !== group;
             return (
-              <li key={key} className={`relative ${on ? 'tab-notch-top tab-notch-bottom' : ''}`}>
+              <Fragment key={key}>
+                {/* 見出しはタブとは別の行にする（タブの角の丸い飾りが見出しの上に出ないように） */}
                 {firstOfGroup && (
-                  <p className={`px-3 pb-1.5 text-[10.5px] font-semibold tracking-[0.18em] text-white/40 ${i === 0 ? 'pt-1' : 'pt-5'}`}>{group}</p>
+                  <li aria-hidden className={`px-3 pb-1.5 text-[10.5px] font-semibold tracking-[0.18em] text-white/40 ${i === 0 ? 'pt-1' : 'pt-5'}`}>
+                    {group}
+                  </li>
                 )}
-                <a
-                  href={key === 'trips' ? '#/' : `#/${key}`}
-                  onClick={onClose}
-                  aria-current={on ? 'page' : undefined}
-                  className={`group flex h-10 items-center gap-3 rounded-l-lg px-3 text-[14px] transition-colors ${
-                    on ? 'bg-ivory font-bold text-brand' : 'text-white/75 hover:bg-white/8 hover:text-white'
-                  }`}
-                >
-                  <span className={`grid h-5 w-5 shrink-0 place-items-center ${on ? 'text-brand' : 'text-white/60 group-hover:text-white'}`}>
-                    <I size={19} />
-                  </span>
-                  {label}
-                </a>
-              </li>
+                <li className={`relative ${on ? 'tab-notch-top tab-notch-bottom' : ''}`}>
+                  <a
+                    href={key === 'trips' ? '#/' : `#/${key}`}
+                    onClick={onClose}
+                    aria-current={on ? 'page' : undefined}
+                    className={`group flex h-10 items-center gap-3 rounded-l-lg px-3 text-[14px] transition-colors ${
+                      on ? 'bg-ivory font-bold text-brand' : 'text-white/75 hover:bg-white/8 hover:text-white'
+                    }`}
+                  >
+                    <span className={`grid h-5 w-5 shrink-0 place-items-center ${on ? 'text-brand' : 'text-white/60 group-hover:text-white'}`}>
+                      <I size={19} />
+                    </span>
+                    {label}
+                  </a>
+                </li>
+              </Fragment>
             );
           })}
         </ul>
