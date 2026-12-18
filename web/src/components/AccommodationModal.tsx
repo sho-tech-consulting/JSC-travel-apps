@@ -4,12 +4,13 @@ import type { AccommodationArrangement } from '../../../shared/types';
 import { HOTELS, MEALS, roomsFor } from '../lib/hotelSync';
 import { md } from '../lib/date';
 import { Modal, btnGhost, btnPrimary, inputCls, labelCls } from './ui';
+import { tr, labelTable, td, untd } from '../lib/i18n';
 
-export const ACC_STATUS_LABEL: Record<AccommodationArrangement['status'], string> = {
+export const ACC_STATUS_LABEL: Record<AccommodationArrangement['status'], string> = labelTable({
   pending: '予約中',
   arranged: '予約済み',
   cancelled: '取消',
-};
+});
 
 export function AccommodationModal({
   tripTitle,
@@ -28,19 +29,21 @@ export function AccommodationModal({
   onClose: () => void;
   onSave: (a: AccommodationArrangement) => Promise<void>;
 }) {
-  const [a, setA] = useState<AccommodationArrangement>(
-    acc ?? { night, hotel_name: '', area: '', rooms: roomsFor(pax), meals: MEALS[0], status: 'pending' },
-  );
+  // 画面には今の言語で出し、保存するときに元の名前に戻す（データは元の言葉のまま保つ）
+  const [a, setA] = useState<AccommodationArrangement>(() => {
+    const base = acc ?? { night, hotel_name: '', area: '', rooms: roomsFor(pax), meals: MEALS[0], status: 'pending' as const };
+    return { ...base, hotel_name: td(base.hotel_name), area: td(base.area), rooms: td(base.rooms) };
+  });
   const [busy, setBusy] = useState(false);
   const set = <K extends keyof AccommodationArrangement>(k: K, v: AccommodationArrangement[K]) => setA((x) => ({ ...x, [k]: v }));
   return (
     <Modal
-      title={`${md(date)} の宿泊（${night}泊目）`}
+      title={tr('{date} の宿泊（{n}泊目）', { date: md(date), n: night })}
       onClose={onClose}
       footer={
         <>
           <button className={btnGhost} onClick={onClose}>
-            キャンセル
+            {tr('キャンセル')}
           </button>
           <button
             className={btnPrimary}
@@ -48,60 +51,67 @@ export function AccommodationModal({
             onClick={async () => {
               setBusy(true);
               try {
-                await onSave({ ...a, hotel_name: a.hotel_name.trim(), area: a.area.trim() });
+                await onSave({
+                  ...a,
+                  hotel_name: untd(a.hotel_name.trim(), [acc?.hotel_name, ...HOTELS.map((h) => h.name)]),
+                  area: untd(a.area.trim(), [acc?.area, ...HOTELS.map((h) => h.area)]),
+                  rooms: untd(a.rooms.trim(), [acc?.rooms, roomsFor(pax)]),
+                });
               } finally {
                 setBusy(false);
               }
             }}
           >
-            {busy ? '保存中…' : '保存する'}
+            {busy ? tr('保存中…') : tr('保存する')}
           </button>
         </>
       }
     >
       <p className="mb-4 text-sm text-[#6B7B74]">
-        {tripTitle} ・ {pax}名
+        {td(tripTitle)} ・ {tr('{n}名', { n: pax })}
       </p>
       <div className="grid grid-cols-2 gap-4">
         <div className="col-span-2">
-          <label className={labelCls}>ホテル（一覧から選ぶか、名前を入力）</label>
+          <label className={labelCls}>{tr('ホテル（一覧から選ぶか、名前を入力）')}</label>
           <input
             className={inputCls}
             list="hotel-list"
             value={a.hotel_name}
-            placeholder="例：ホテル那覇シティ"
+            placeholder={tr('例：ホテル那覇シティ')}
             autoFocus
             onChange={(e) => {
-              const h = HOTELS.find((x) => x.name === e.target.value);
-              setA((x) => ({ ...x, hotel_name: e.target.value, area: h ? h.area : x.area }));
+              const h = HOTELS.find((x) => x.name === e.target.value || td(x.name) === e.target.value);
+              setA((x) => ({ ...x, hotel_name: e.target.value, area: h ? td(h.area) : x.area }));
             }}
           />
           <datalist id="hotel-list">
             {HOTELS.map((h) => (
-              <option key={h.name} value={h.name}>
-                {h.area}
+              <option key={h.name} value={td(h.name)}>
+                {td(h.area)}
               </option>
             ))}
           </datalist>
         </div>
         <div>
-          <label className={labelCls}>エリア</label>
+          <label className={labelCls}>{tr('エリア')}</label>
           <input className={inputCls} value={a.area} onChange={(e) => set('area', e.target.value)} />
         </div>
         <div>
-          <label className={labelCls}>食事</label>
+          <label className={labelCls}>{tr('食事')}</label>
           <select className={inputCls} value={a.meals} onChange={(e) => set('meals', e.target.value)}>
             {MEALS.map((m) => (
-              <option key={m}>{m}</option>
+              <option key={m} value={m}>
+                {td(m)}
+              </option>
             ))}
           </select>
         </div>
         <div className="col-span-2">
-          <label className={labelCls}>部屋（目安：{roomsFor(pax)}）</label>
+          <label className={labelCls}>{tr('部屋（目安：{rooms}）', { rooms: td(roomsFor(pax)) })}</label>
           <input className={inputCls} value={a.rooms} onChange={(e) => set('rooms', e.target.value)} />
         </div>
         <div className="col-span-2">
-          <label className={labelCls}>状態</label>
+          <label className={labelCls}>{tr('状態')}</label>
           <div className="flex gap-1 rounded-md border border-line p-1">
             {(['pending', 'arranged', 'cancelled'] as const).map((s) => (
               <button key={s} className={`flex-1 rounded-lg py-1.5 text-xs ${a.status === s ? 'bg-brand font-bold text-white' : 'text-[#44544D] hover:bg-sand'}`} onClick={() => set('status', s)}>
@@ -109,7 +119,7 @@ export function AccommodationModal({
               </button>
             ))}
           </div>
-          <p className="mt-2 text-xs text-[#8A9790]">ホテルを入れると、「ホテルへの連絡」に未連絡で自動で追加されます。連絡を「確定済み」にすると、ここも予約済みになります。</p>
+          <p className="mt-2 text-xs text-[#8A9790]">{tr('ホテルを入れると、「ホテルへの連絡」に未連絡で自動で追加されます。連絡を「確定済み」にすると、ここも予約済みになります。')}</p>
         </div>
       </div>
     </Modal>

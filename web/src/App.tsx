@@ -9,6 +9,7 @@ import { DocsPage } from './pages/DocsPage';
 import { CustomersPage } from './pages/CustomersPage';
 import { LoginPage, RegisterPage } from './pages/AuthPages';
 import { AuthProvider, useAuth } from './components/Auth';
+import { LangProvider, tr } from './lib/i18n';
 
 // ハッシュでページを切り替える（Cloudflare Pages で追加設定なしに動かすため）
 function useHash(): string {
@@ -32,7 +33,7 @@ function Router() {
   }, [user, onAuthPage]);
 
   // ログインしていないときは、ログイン画面か社員登録画面だけを出す
-  if (!ready) return <div className="grid h-full place-items-center text-sm text-[#9AA69F]">読み込み中…</div>;
+  if (!ready) return <div className="grid h-full place-items-center text-sm text-[#9AA69F]">{tr('読み込み中…')}</div>;
   if (!user) return p === '/register' ? <RegisterPage /> : <LoginPage />;
   if (onAuthPage) return null;
   const detail = p.match(/^\/trips\/([\w-]+)$/);
@@ -65,10 +66,15 @@ function Router() {
 
 export default function App() {
   return (
-    <ToastProvider>
-      <AuthProvider>
-        <Router />
-      </AuthProvider>
-    </ToastProvider>
+    <LangProvider>
+      {(lang) => (
+        <ToastProvider>
+          <AuthProvider>
+            {/* 言語を切り替えたら画面全体を描き直す */}
+            <Router key={lang} />
+          </AuthProvider>
+        </ToastProvider>
+      )}
+    </LangProvider>
   );
 }

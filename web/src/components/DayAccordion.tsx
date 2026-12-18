@@ -4,16 +4,19 @@ import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, v
 import { CSS } from '@dnd-kit/utilities';
 import type { AccommodationArrangement, DayRoute, ItineraryItem, ItineraryItemInput } from '../../../shared/types';
 import { addDays, duration, km, md } from '../lib/date';
-import { IconChevronDown, IconGrip, NavBed } from './Icons';
+import { IconChevronDown, IconGrip, NavBed, NavPencil, NavTrash } from './Icons';
 import { DAY_COLOR } from '../lib/labels';
 import { ACC_STATUS_LABEL } from './AccommodationModal';
 import { inputCls } from './ui';
+import { tr, labelTable, td } from '../lib/i18n';
 
 const PIN_BG: Record<string, string> = { 空: '#1F4237', 宿: '#D9902A' };
+/** 地図の印の表示：空港は ✈、ホテルは H（国をまたいで分かる記号にする。保存する値は '空' '宿' のまま） */
+const pinText = (pin: string) => (pin === '空' ? '✈' : pin === '宿' ? 'H' : pin);
 
 /** 予定の種類（地図の印を自動で決める） */
 type Kind = 'spot' | 'other' | 'airport' | 'hotel';
-const KIND_LABEL: Record<Kind, string> = { spot: '観光・立ち寄り（地図に番号）', other: '食事・その他', airport: '空港', hotel: 'ホテル' };
+const KIND_LABEL: Record<Kind, string> = labelTable({ spot: '観光・立ち寄り（地図に番号）', other: '食事・その他', airport: '空港', hotel: 'ホテル' });
 const kindOf = (pin: string | null): Kind => (pin === '空' ? 'airport' : pin === '宿' ? 'hotel' : pin && /^\d+$/.test(pin) ? 'spot' : 'other');
 
 function nextSpotNumber(list: ItineraryItem[], exceptId?: string): string {
@@ -42,8 +45,8 @@ function ItemForm({
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const submit = async () => {
-    if (!/^\d{2}:\d{2}$/.test(v.time)) return setErr('時刻を入れてください');
-    if (!v.title.trim()) return setErr('予定の名前を入れてください');
+    if (!/^\d{2}:\d{2}$/.test(v.time)) return setErr(tr('時刻を入れてください'));
+    if (!v.title.trim()) return setErr(tr('予定の名前を入れてください'));
     const keepPin = kindOf(initial.pin_label) === kind && initial.day_index === v.day_index;
     const pin_label =
       kind === 'airport' ? '空' : kind === 'hotel' ? '宿' : kind === 'other' ? null : keepPin ? initial.pin_label : nextSpotNumber(dayList(v.day_index), initial.id);
@@ -52,7 +55,7 @@ function ItemForm({
     try {
       await onSubmit({ ...v, title: v.title.trim(), note: v.note?.trim() ? v.note.trim() : null, pin_label });
     } catch (e) {
-      setErr(e instanceof Error ? e.message : '保存できませんでした');
+      setErr(e instanceof Error ? e.message : tr('保存できませんでした'));
       setBusy(false);
     }
   };
@@ -65,19 +68,19 @@ function ItemForm({
       }}
     >
       <div className="grid grid-cols-[96px_minmax(0,1fr)] gap-2">
-        <input type="time" aria-label="時刻" className={inputCls} value={v.time} onChange={(e) => setV({ ...v, time: e.target.value })} />
-        <input aria-label="予定の名前" className={inputCls} placeholder="例：首里城公園 見学" autoFocus value={v.title} onChange={(e) => setV({ ...v, title: e.target.value })} />
-        <select aria-label="日" className={inputCls} value={v.day_index} onChange={(e) => setV({ ...v, day_index: Number(e.target.value) })}>
+        <input type="time" aria-label={tr('時刻')} className={inputCls} value={v.time} onChange={(e) => setV({ ...v, time: e.target.value })} />
+        <input aria-label={tr('予定の名前')} className={inputCls} placeholder={tr('例：首里城公園 見学')} autoFocus value={v.title} onChange={(e) => setV({ ...v, title: e.target.value })} />
+        <select aria-label={tr('日')} className={inputCls} value={v.day_index} onChange={(e) => setV({ ...v, day_index: Number(e.target.value) })}>
           {Array.from({ length: dayCount }, (_, d) => (
             <option key={d} value={d}>
               Day{d + 1}（{md(addDays(startDate, d))}）
             </option>
           ))}
         </select>
-        <input aria-label="メモ" className={inputCls} placeholder="メモ（任意）例：所要60分・入場券は現地購入" value={v.note ?? ''} onChange={(e) => setV({ ...v, note: e.target.value })} />
+        <input aria-label={tr('メモ')} className={inputCls} placeholder={tr('メモ（任意）例：所要60分・入場券は現地購入')} value={v.note ?? ''} onChange={(e) => setV({ ...v, note: e.target.value })} />
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-2">
-        <select aria-label="種類" className={`${inputCls} w-auto`} value={kind} onChange={(e) => setKind(e.target.value as Kind)}>
+        <select aria-label={tr('種類')} className={`${inputCls} w-auto`} value={kind} onChange={(e) => setKind(e.target.value as Kind)}>
           {(Object.keys(KIND_LABEL) as Kind[]).map((k) => (
             <option key={k} value={k}>
               {KIND_LABEL[k]}
@@ -87,10 +90,10 @@ function ItemForm({
         {err && <span className="text-xs font-bold text-terra">{err}</span>}
         <span className="ml-auto flex gap-2">
           <button className="rounded-md px-3 py-1.5 text-xs text-[#44544D] hover:bg-white" onClick={onCancel}>
-            キャンセル
+            {tr('キャンセル')}
           </button>
           <button className="rounded-md bg-brand px-4 py-1.5 text-xs font-bold text-white hover:bg-brand-2 disabled:opacity-40" disabled={busy} onClick={submit}>
-            {busy ? '保存中…' : initial.id ? '変更する' : '追加する'}
+            {busy ? tr('保存中…') : initial.id ? tr('変更する') : tr('追加する')}
           </button>
         </span>
       </div>
@@ -124,7 +127,7 @@ function Row({
     >
       <button
         className="cursor-grab touch-none rounded p-1 text-[#B9C2BD] hover:text-brand-2 active:cursor-grabbing"
-        aria-label={`${item.title} を並べ替え`}
+        aria-label={tr('{title} を並べ替え', { title: td(item.title) })}
         {...attributes}
         {...listeners}
       >
@@ -135,18 +138,20 @@ function Row({
         className="grid h-6 w-6 shrink-0 place-items-center rounded-full text-[11px] font-bold text-white"
         style={{ background: item.pin_label ? (PIN_BG[item.pin_label] ?? '#C8754A') : '#C9CFCB' }}
       >
-        {item.pin_label ?? '・'}
+        {item.pin_label ? pinText(item.pin_label) : '・'}
       </span>
-      <button className="min-w-0 flex-1 text-left" onClick={onEdit} title="押すと変更できます">
-        <span className="block truncate text-sm font-medium text-[#2B3A34]">{item.title}</span>
-        {item.note && <span className="block truncate text-xs text-[#8A9790]">{item.note}</span>}
+      <button className="min-w-0 flex-1 text-left" onClick={onEdit} title={tr('押すと変更できます')}>
+        <span className="block truncate text-sm font-medium text-[#2B3A34]">{td(item.title)}</span>
+        {item.note && <span className="block truncate text-xs text-[#8A9790]">{td(item.note)}</span>}
       </button>
       <span className="flex shrink-0 gap-1 opacity-100 transition md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100">
-        <button className="rounded px-2 py-1 text-xs text-brand-2 hover:bg-brand-50" onClick={onEdit}>
-          変更
+        <button className="flex items-center gap-1 rounded px-2 py-1 text-xs text-brand-2 hover:bg-brand-50" onClick={onEdit} aria-label={tr('変更')}>
+          <NavPencil size={14} />
+          <span className="hidden lg:inline">{tr('変更')}</span>
         </button>
-        <button className="rounded px-2 py-1 text-xs text-terra hover:bg-[#FBEDE6]" onClick={onDelete}>
-          削除
+        <button className="flex items-center gap-1 rounded px-2 py-1 text-xs text-terra hover:bg-[#FBEDE6]" onClick={onDelete} aria-label={tr('削除')}>
+          <NavTrash size={14} />
+          <span className="hidden lg:inline">{tr('削除')}</span>
         </button>
       </span>
     </li>
@@ -165,18 +170,18 @@ function NightLine({ night, acc, onEdit }: { night: number; acc: AccommodationAr
   return (
     <button className={`mt-2 flex w-full items-center gap-2.5 rounded-md border px-3 py-2 text-left text-sm transition hover:brightness-[0.98] ${tone}`} onClick={onEdit}>
       <NavBed size={18} />
-      <span className="text-xs font-bold">{night}泊目</span>
+      <span className="text-xs font-bold">{tr('{n}泊目', { n: night })}</span>
       {acc ? (
         <span className="min-w-0 flex-1 truncate">
-          <b>{acc.hotel_name}</b>
+          <b>{td(acc.hotel_name)}</b>
           <span className="ml-2 text-xs opacity-80">
-            {acc.meals} ・ {acc.rooms}
+            {td(acc.meals)} ・ {td(acc.rooms)}
           </span>
         </span>
       ) : (
-        <span className="flex-1 font-bold">宿泊が未手配です</span>
+        <span className="flex-1 font-bold">{tr('宿泊が未手配です')}</span>
       )}
-      <span className="shrink-0 text-xs font-bold">{acc ? ACC_STATUS_LABEL[acc.status] : '入力する ›'}</span>
+      <span className="shrink-0 text-xs font-bold">{acc ? ACC_STATUS_LABEL[acc.status] : tr('入力する ›')}</span>
     </button>
   );
 }
@@ -278,8 +283,8 @@ export function DayAccordion({
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-bold text-[#2B3A34]">{md(addDays(startDate, d))}</span>
                 <span className="block truncate text-xs text-[#8A9790]">
-                  {list.length === 0 ? '予定はまだありません' : stops.join(' → ') || `${list.length}件の予定`}
-                  {d < nights && (acc ? ` ・ 泊：${acc.hotel_name}` : ' ・ 宿泊 未手配')}
+                  {list.length === 0 ? tr('予定はまだありません') : stops.map(td).join(' → ') || tr('{n}件の予定', { n: list.length })}
+                  {d < nights && (acc ? ` ・ ${tr('泊：{hotel}', { hotel: td(acc.hotel_name) })}` : ` ・ ${tr('宿泊 未手配')}`)}
                 </span>
               </span>
               {r && (
@@ -318,7 +323,7 @@ export function DayAccordion({
                         setAdding(d);
                       }}
                     >
-                      <span className="text-base leading-none">＋</span> 予定を追加
+                      <span className="text-base leading-none">＋</span> {tr('予定を追加')}
                     </button>
                   )}
                   {d < nights && <NightLine night={d + 1} acc={acc} onEdit={() => onEditNight(d + 1)} />}
@@ -331,8 +336,8 @@ export function DayAccordion({
 
       {outside.length > 0 && (
         <section className="rounded-lg border border-terra/40 bg-[#FBEDE6]/60 p-3">
-          <p className="mb-2 text-sm font-bold text-terra">旅行期間の外に残っている予定（{outside.length}件）</p>
-          <p className="mb-2 text-xs text-[#8A5A43]">日程を短くしたため、どの日にも入っていません。「変更」で日を選び直すか、削除してください。</p>
+          <p className="mb-2 text-sm font-bold text-terra">{tr('旅行期間の外に残っている予定（{n}件）', { n: outside.length })}</p>
+          <p className="mb-2 text-xs text-[#8A5A43]">{tr('日程を短くしたため、どの日にも入っていません。「変更」で日を選び直すか、削除してください。')}</p>
           <ul className="flex flex-col gap-0.5">
             <DndContext sensors={sensors}>
               <SortableContext items={outside.map((i) => i.id)}>{outside.map(rowFor)}</SortableContext>

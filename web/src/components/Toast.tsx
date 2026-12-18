@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n';
 import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from 'react';
 import { IconCheck, IconInfo } from './Icons';
 
@@ -30,7 +31,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     [remove],
   );
 
-  const soon = useCallback(() => show('サンプルのため、この操作は準備中です'), [show]);
+  const soon = useCallback(() => show(tr('サンプルのため、この操作は準備中です')), [show]);
 
   return (
     <Ctx.Provider value={{ show, soon }}>

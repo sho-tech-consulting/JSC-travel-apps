@@ -19,6 +19,7 @@ import {
 import { useToast } from './Toast';
 import { DEMO_MODE, resetDemo } from '../lib/api';
 import { useAuth } from './Auth';
+import { tr, td, LangSwitch } from '../lib/i18n';
 
 export type NavKey = 'trips' | 'hotels' | 'dispatch' | 'docs' | 'customers';
 
@@ -65,7 +66,7 @@ function Header({ onMenu }: { onMenu: () => void }) {
 
   return (
     <header className="relative z-30 flex h-14 shrink-0 items-center gap-3 border-b border-line bg-white px-4 md:px-6">
-      <button className="rounded-lg p-2 text-brand hover:bg-brand-50 md:hidden" onClick={onMenu} aria-label="メニュー">
+      <button className="rounded-lg p-2 text-brand hover:bg-brand-50 md:hidden" onClick={onMenu} aria-label={tr('メニュー')}>
         <IconMenu />
       </button>
       <a href="#/" className="flex items-center gap-3">
@@ -77,7 +78,7 @@ function Header({ onMenu }: { onMenu: () => void }) {
         </span>
         <span className="leading-tight">
           <span className="block whitespace-nowrap text-sm font-bold tracking-wide text-brand sm:text-[15px]">Japan Service Company</span>
-          <span className="block whitespace-nowrap text-[11px] text-[#7A8A82]">旅程管理システム</span>
+          <span className="block whitespace-nowrap text-[11px] text-[#7A8A82]">{tr('旅程管理システム')}</span>
         </span>
       </a>
 
@@ -85,7 +86,7 @@ function Header({ onMenu }: { onMenu: () => void }) {
         <IconSearch size={16} />
         <input
           className="w-full bg-transparent text-[#2B3A34] outline-none placeholder:text-[#9AA69F]"
-          placeholder="案件名・顧客名で検索"
+          placeholder={tr('案件名・顧客名で検索')}
           onKeyDown={(e) => {
             if (e.key === 'Enter') {
               const q = (e.target as HTMLInputElement).value.trim();
@@ -97,14 +98,15 @@ function Header({ onMenu }: { onMenu: () => void }) {
 
       <div className="ml-auto flex items-center gap-1.5 md:gap-2">
         {DEMO_MODE && (
-          <span className="hidden text-xs text-[#9AA69F] sm:inline">デモ版</span>
+          <span className="hidden text-xs text-[#9AA69F] sm:inline">{tr('デモ版')}</span>
         )}
+        <LangSwitch />
 
         <div ref={bellRef} className="relative">
           <button
             className={`relative rounded-full p-2 hover:bg-sand ${openBell ? 'bg-sand text-brand' : 'text-[#5F6F68]'}`}
             onClick={() => setOpenBell((v) => !v)}
-            aria-label="お知らせ"
+            aria-label={tr('お知らせ')}
           >
             <IconBell />
             <span className="absolute right-1 top-1 grid h-4 min-w-4 place-items-center rounded-md bg-terra px-1 text-[10px] font-bold text-white">
@@ -114,9 +116,9 @@ function Header({ onMenu }: { onMenu: () => void }) {
           {openBell && (
             <div className="animate-fade-in absolute right-0 top-12 w-80 overflow-hidden rounded-lg border border-line bg-white shadow-xl">
               <div className="flex items-center justify-between border-b border-line px-4 py-3">
-                <span className="font-bold text-brand">お知らせ</span>
+                <span className="font-bold text-brand">{tr('お知らせ')}</span>
                 <button className="text-xs text-brand-2 hover:underline" onClick={toast.soon}>
-                  すべて既読
+                  {tr('すべて既読')}
                 </button>
               </div>
               {NOTICES.map((n) => (
@@ -127,7 +129,7 @@ function Header({ onMenu }: { onMenu: () => void }) {
                     }`}
                   />
                   <span>
-                    <span className="block text-[#2B3A34]">{n.msg}</span>
+                    <span className="block text-[#2B3A34]">{tr(n.msg)}</span>
                     <span className="text-xs text-[#9AA69F]">{n.t}</span>
                   </span>
                 </button>
@@ -141,11 +143,11 @@ function Header({ onMenu }: { onMenu: () => void }) {
             className={`flex items-center gap-2 rounded-full py-1 pl-1 pr-2 hover:bg-sand ${openUser ? 'bg-sand' : ''}`}
             onClick={() => setOpenUser((v) => !v)}
           >
-            <span className="grid h-8 w-8 place-items-center rounded-md bg-brand-100 text-sm font-bold text-brand">{user?.last_name?.slice(0, 1) ?? '・'}</span>
+            <span className="grid h-8 w-8 place-items-center rounded-md bg-brand-100 text-sm font-bold text-brand">{td(user?.last_name)?.slice(0, 1) || '・'}</span>
             <span className="hidden text-left leading-tight sm:block">
-              <span className="block text-sm font-medium text-[#2B3A34]">{user?.name}</span>
+              <span className="block text-sm font-medium text-[#2B3A34]">{td(user?.name)}</span>
               <span className="block text-[11px] text-[#9AA69F]">
-                {user?.employee_code} ・ {user?.role}
+                {user?.employee_code} ・ {td(user?.role)}
               </span>
             </span>
             <IconChevronDown size={14} className="text-[#9AA69F]" />
@@ -159,7 +161,7 @@ function Header({ onMenu }: { onMenu: () => void }) {
               ].map(({ icon: I, label }) => (
                 <button key={label} className="flex w-full items-center gap-3 rounded-md px-3 py-2.5 hover:bg-white/10" onClick={toast.soon}>
                   <I size={18} />
-                  {label}
+                  {tr(label)}
                 </button>
               ))}
               {DEMO_MODE && (
@@ -168,7 +170,7 @@ function Header({ onMenu }: { onMenu: () => void }) {
                   onClick={resetDemo}
                 >
                   <IconDashboard size={18} />
-                  デモデータを初期状態に戻す
+                  {tr('デモデータを初期状態に戻す')}
                 </button>
               )}
               <div className="my-1 h-px bg-white/15" />
@@ -176,11 +178,11 @@ function Header({ onMenu }: { onMenu: () => void }) {
                 className="flex w-full items-center gap-3 rounded-md px-3 py-2.5 hover:bg-white/10"
                 onClick={() => {
                   setOpenUser(false);
-                  void signOut().then(() => toast.show('ログアウトしました'));
+                  void signOut().then(() => toast.show(tr('ログアウトしました')));
                 }}
               >
                 <IconLogout size={18} />
-                ログアウト
+                {tr('ログアウト')}
               </button>
             </div>
           )}
@@ -199,7 +201,7 @@ function Sidebar({ active, open, onClose }: { active: NavKey; open: boolean; onC
           open ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
-        <button className="absolute right-3 top-3 p-1 text-white/70 md:hidden" onClick={onClose} aria-label="閉じる">
+        <button className="absolute right-3 top-3 p-1 text-white/70 md:hidden" onClick={onClose} aria-label={tr('閉じる')}>
           <IconClose size={18} />
         </button>
         <ul className="flex flex-col pl-2.5">
@@ -211,7 +213,7 @@ function Sidebar({ active, open, onClose }: { active: NavKey; open: boolean; onC
                 {/* 見出しはタブとは別の行にする（タブの角の丸い飾りが見出しの上に出ないように） */}
                 {firstOfGroup && (
                   <li aria-hidden className={`px-3 pb-1.5 text-[10.5px] font-semibold tracking-[0.18em] text-white/40 ${i === 0 ? 'pt-1' : 'pt-5'}`}>
-                    {group}
+                    {tr(group)}
                   </li>
                 )}
                 <li className={`relative ${on ? 'tab-notch-top tab-notch-bottom' : ''}`}>
@@ -226,7 +228,7 @@ function Sidebar({ active, open, onClose }: { active: NavKey; open: boolean; onC
                     <span className={`grid h-5 w-5 shrink-0 place-items-center ${on ? 'text-brand' : 'text-white/60 group-hover:text-white'}`}>
                       <I size={19} />
                     </span>
-                    {label}
+                    {tr(label)}
                   </a>
                 </li>
               </Fragment>

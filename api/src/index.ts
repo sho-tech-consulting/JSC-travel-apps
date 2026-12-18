@@ -31,6 +31,7 @@ app.use('/api/*', async (c, next) => {
     origin: (origin) => (allowed.includes(origin) ? origin : ''),
     allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowHeaders: ['Content-Type'],
+    exposeHeaders: ['X-AI-Demo'],
     credentials: true,
   });
   return handler(c, next);
@@ -131,7 +132,7 @@ const updateMetadataSchema = z
   .partial()
   .strict();
 
-const aiChatSchema = z.object({ trip_id: z.string().nullable(), message: z.string().min(1).max(2000) });
+const aiChatSchema = z.object({ trip_id: z.string().nullable(), message: z.string().min(1).max(2000), lang: z.enum(['ja', 'en', 'zh']).default('ja') });
 
 /* ---------- 変換 ---------- */
 
@@ -388,7 +389,9 @@ app.post('/api/ai/chat', async (c) => {
         {
           role: 'system',
           content:
-            'あなたは沖縄の団体旅行（主に中華圏からのインバウンド）を手配する旅行会社のアシスタントです。日本語で、短く、箇条書きを使って答えてください。営業時間や料金など変わりやすい情報は「要確認」と添えてください。',
+            'あなたは沖縄の団体旅行（主に中華圏からのインバウンド）を手配する旅行会社のアシスタントです。' +
+            { ja: '日本語で', en: '英語（English）で', zh: '簡体字の中国語で' }[parsed.data.lang] +
+            '、短く、箇条書きを使って答えてください。営業時間や料金など変わりやすい情報は「要確認」（英語なら "please verify"、中国語なら「需确认」）と添えてください。',
         },
         ...(context ? [{ role: 'system', content: context }] : []),
         { role: 'user', content: message },
@@ -484,7 +487,8 @@ function demoStream(message: string): Response {
       controller.close();
     },
   });
-  return new Response(stream, { headers: { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-cache' } });
+  // X-AI-Demo: 画面側でデモ回答だと分かるように付ける（画面の言語で見本の回答を出すため）
+  return new Response(stream, { headers: { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-cache', 'X-AI-Demo': '1' } });
 }
 
 app.notFound((c) => c.json({ error: 'Not Found' }, 404));

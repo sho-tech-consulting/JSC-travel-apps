@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { DEMO_MODE, askAi } from '../lib/api';
 import { IconClose, IconSend } from './Icons';
+import { tr } from '../lib/i18n';
 
 interface Msg {
   role: 'user' | 'ai';
@@ -59,13 +60,13 @@ export function AiPanel({ tripId, onClose }: { tripId: string; onClose: () => vo
       <div className="flex items-center gap-3 bg-[#0F0F10] px-4 py-3.5 text-white">
         <AiMark size={34} />
         <div className="min-w-0 flex-1">
-          <div className="text-[15px] font-bold leading-tight">AI に相談</div>
+          <div className="text-[15px] font-bold leading-tight">{tr('AI に相談')}</div>
           <div className="flex items-center gap-1.5 text-[11px] text-white/60">
             <span className={`h-1.5 w-1.5 rounded-full ${DEMO_MODE ? 'bg-[#F5B841]' : 'bg-[#4ADE80]'}`} />
-            DeepSeek ・ deepseek-flash{DEMO_MODE ? ' ・ デモ（未接続）' : ''}
+            DeepSeek ・ deepseek-flash{DEMO_MODE ? ` ・ ${tr('デモ（未接続）')}` : ''}
           </div>
         </div>
-        <button className="rounded-full p-1.5 text-white/70 hover:bg-white/10 hover:text-white" onClick={onClose} aria-label="閉じる">
+        <button className="rounded-full p-1.5 text-white/70 hover:bg-white/10 hover:text-white" onClick={onClose} aria-label={tr('閉じる')}>
           <IconClose size={18} />
         </button>
       </div>
@@ -76,9 +77,9 @@ export function AiPanel({ tripId, onClose }: { tripId: string; onClose: () => vo
             <div className="mx-auto mb-3 w-fit">
               <AiMark size={48} />
             </div>
-            <p className="text-sm font-bold text-[#111]">この案件について聞いてみましょう</p>
-            <p className="mt-1 text-xs text-[#6B6B70]">旅程の見直し、雨の日の代わり、食事の候補など</p>
-            {DEMO_MODE && <p className="mx-auto mt-3 w-fit rounded-md bg-[#FFF4DB] px-2.5 py-1 text-[11px] text-[#8A6410]">デモ版のため、見本の回答が出ます</p>}
+            <p className="text-sm font-bold text-[#111]">{tr('この案件について聞いてみましょう')}</p>
+            <p className="mt-1 text-xs text-[#6B6B70]">{tr('旅程の見直し、雨の日の代わり、食事の候補など')}</p>
+            {DEMO_MODE && <p className="mx-auto mt-3 w-fit rounded-md bg-[#FFF4DB] px-2.5 py-1 text-[11px] text-[#8A6410]">{tr('デモ版のため、見本の回答が出ます')}</p>}
           </div>
         )}
         {msgs.map((m, i) =>
@@ -110,10 +111,10 @@ export function AiPanel({ tripId, onClose }: { tripId: string; onClose: () => vo
             <button
               key={s}
               className="rounded-full border border-black/10 bg-[#F7F7F8] px-3 py-1 text-xs text-[#2A2A2E] hover:border-black/25 hover:bg-white disabled:opacity-40"
-              onClick={() => void send(s)}
+              onClick={() => void send(tr(s))}
               disabled={busy}
             >
-              {s}
+              {tr(s)}
             </button>
           ))}
         </div>
@@ -128,14 +129,14 @@ export function AiPanel({ tripId, onClose }: { tripId: string; onClose: () => vo
                 void send(text);
               }
             }}
-            placeholder="質問を入力（Enter で送信）"
+            placeholder={tr('質問を入力（Enter で送信）')}
             className="max-h-28 flex-1 resize-none bg-transparent text-sm outline-none"
           />
-          <button className="grid h-8 w-8 place-items-center rounded-full bg-[#0F0F10] text-white disabled:opacity-30" onClick={() => void send(text)} disabled={busy || !text.trim()} aria-label="送信">
+          <button className="grid h-8 w-8 place-items-center rounded-full bg-[#0F0F10] text-white disabled:opacity-30" onClick={() => void send(text)} disabled={busy || !text.trim()} aria-label={tr('送信')}>
             <IconSend size={15} />
           </button>
         </div>
-        <p className="mt-1.5 text-[10px] text-[#8A8A90]">AI の回答は参考です。最終判断は担当者が行ってください。</p>
+        <p className="mt-1.5 text-[10px] text-[#8A8A90]">{tr('AI の回答は参考です。最終判断は担当者が行ってください。')}</p>
       </div>
     </aside>
   );

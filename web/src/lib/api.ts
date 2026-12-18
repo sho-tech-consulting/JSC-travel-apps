@@ -21,10 +21,13 @@ const RAW_API_BASE: string = (import.meta.env.VITE_API_BASE as string | undefine
 export const DEMO_MODE = RAW_API_BASE === '';
 export const API_BASE: string = RAW_API_BASE === '/' ? '' : RAW_API_BASE.replace(/\/$/, '');
 
+import { getLang, tr } from './i18n';
+
 export class ApiError extends Error {
   status: number;
   constructor(message: string, status: number) {
-    super(message);
+    // サーバーからのメッセージも含めて、ここで画面の言語に訳す
+    super(tr(message));
     this.status = status;
   }
 }
@@ -36,8 +39,8 @@ async function http<T>(path: string, init?: RequestInit): Promise<T> {
     headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
   });
   if (!res.ok) {
-    const body = (await res.json().catch(() => ({ error: `エラー（${res.status}）` }))) as { error?: string };
-    throw new ApiError(body.error ?? `エラー（${res.status}）`, res.status);
+    const body = (await res.json().catch(() => ({ error: undefined }))) as { error?: string };
+    throw new ApiError(body.error ?? tr('エラー（{status}）', { status: res.status }), res.status);
   }
   return (await res.json()) as T;
 }
@@ -252,8 +255,18 @@ export async function askAi(
       method: 'POST',
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ trip_id: tripId, message }),
+      body: JSON.stringify({ trip_id: tripId, message, lang: getLang() }),
     });
+    // サーバーの AI キーが未設定（デモ回答）のときは、画面の言語の見本回答を出す
+    if (res.ok && res.headers.get('X-AI-Demo') === '1') {
+      void res.body?.cancel();
+      const answer = `${tr('【デモ回答】DeepSeek の API キーが未設定のため、見本の回答を表示しています。')}\n\n${demoAnswer(message)}`;
+      for (let i = 0; i < answer.length; i += 3) {
+        await wait(18);
+        onDelta(answer.slice(i, i + 3));
+      }
+      return { demo: true };
+    }
     if (res.ok && res.body) {
       const reader = res.body.getReader();
       const dec = new TextDecoder();
@@ -286,11 +299,11 @@ export async function askAi(
 }
 
 function demoAnswer(message: string): string {
-  if (/雨|天気/.test(message)) {
-    return '雨の日でも楽しめる、屋内中心の行き先を3つ挙げます。\n\n① 琉球村：古い沖縄の町並みで、伝統芸能や体験ができる\n② 名護パイナップルパーク：見学と試食、買い物がまとめてできる\n③ 美ら海水族館の滞在を延ばす：館内の展示やショーをゆっくり見られる\n\n中国語の案内やパンフレットがあるかは、事前に施設へ確認してください。';
+  if (/雨|天気|rain|weather|天气|下雨/i.test(message)) {
+    return tr('雨の日でも楽しめる、屋内中心の行き先を3つ挙げます。\n\n① 琉球村：古い沖縄の町並みで、伝統芸能や体験ができる\n② 名護パイナップルパーク：見学と試食、買い物がまとめてできる\n③ 美ら海水族館の滞在を延ばす：館内の展示やショーをゆっくり見られる\n\n中国語の案内やパンフレットがあるかは、事前に施設へ確認してください。');
   }
-  if (/食|ランチ|昼|夕/.test(message)) {
-    return '団体（30〜40名）で入りやすい食事の候補です。\n\n① 大型バスが停められる郷土料理店（沖縄そば・ラフテー）\n② ホテルの宴会場での中華対応メニュー\n③ 道の駅のフードコート（短時間で済ませたい日向け）\n\n人数・予算・アレルギーを伝えて、事前に予約してください。';
+  if (/食|ランチ|昼|夕|lunch|dinner|meal|food|午餐|晚餐|餐/i.test(message)) {
+    return tr('団体（30〜40名）で入りやすい食事の候補です。\n\n① 大型バスが停められる郷土料理店（沖縄そば・ラフテー）\n② ホテルの宴会場での中華対応メニュー\n③ 道の駅のフードコート（短時間で済ませたい日向け）\n\n人数・予算・アレルギーを伝えて、事前に予約してください。');
   }
-  return 'この案件の旅程をもとに、次の点を確認するとよさそうです。\n\n・移動が長い日（Day2）は、途中でトイレ休憩を1回入れる\n・中国語ガイドの集合時刻と、空港での待ち合わせ場所を共有する\n・免税店の滞在時間は、買い物の量に合わせて少し余裕を持たせる\n\n※ これはデモの回答です。本番では AI が案件の内容を読んで答えます。';
+  return tr('この案件の旅程をもとに、次の点を確認するとよさそうです。\n\n・移動が長い日（Day2）は、途中でトイレ休憩を1回入れる\n・中国語ガイドの集合時刻と、空港での待ち合わせ場所を共有する\n・免税店の滞在時間は、買い物の量に合わせて少し余裕を持たせる\n\n※ これはデモの回答です。本番では AI が案件の内容を読んで答えます。');
 }

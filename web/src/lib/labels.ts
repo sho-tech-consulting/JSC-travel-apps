@@ -1,6 +1,7 @@
 import type { TripStatus, Vehicle, VehicleType } from '../../../shared/types';
+import { labelTable, td, tr, getLang } from './i18n';
 
-export const TYPE_LABEL: Record<VehicleType, string> = { large: '大型', medium: '中型', micro: 'マイクロ' };
+export const TYPE_LABEL: Record<VehicleType, string> = labelTable({ large: '大型', medium: '中型', micro: 'マイクロ' });
 export const TYPE_COLOR: Record<VehicleType, string> = { large: '#2F6B57', medium: '#3B82C4', micro: '#D9902A' };
 
 /** 画面ごとのテーマ色（メニューのアイコン・見出しのアイコンに使う） */
@@ -15,7 +16,18 @@ export const PAGE_COLOR = {
 /** Day ごとの色（旅程・地図のタブ） */
 export const DAY_COLOR = ['#E07A4F', '#3B82C4', '#2F9E6B', '#8A5CD1', '#D9902A'];
 
-export const STATUS_LABEL: Record<TripStatus, string> = { confirmed: '確定', tentative: '仮予約', quoting: '見積もり中' };
+/** カレンダーのバーに出す短い車種（日本語・中国語は「大型」、英語は L / M / S） */
+export function typeShort(t: VehicleType): string {
+  return getLang() === 'en' ? { large: 'L', medium: 'M', micro: 'S' }[t] : TYPE_LABEL[t].slice(0, 2);
+}
+
+/** 車両の表示（例：大型 1号車（53席）） */
+export function vehicleLabel(v: Pick<Vehicle, 'vehicle_type' | 'name' | 'capacity'>, withSeats = true): string {
+  const name = td(v.name);
+  return withSeats ? tr('{type} {name}（{n}席）', { type: TYPE_LABEL[v.vehicle_type], name, n: v.capacity }) : `${TYPE_LABEL[v.vehicle_type]} ${name}`;
+}
+
+export const STATUS_LABEL: Record<TripStatus, string> = labelTable({ confirmed: '確定', tentative: '仮予約', quoting: '見積もり中' });
 
 export const STATUS_STYLE: Record<TripStatus, { bar: string; chip: string; dot: string }> = {
   confirmed: {
@@ -35,7 +47,3 @@ export const STATUS_STYLE: Record<TripStatus, { bar: string; chip: string; dot: 
   },
 };
 
-/** 例: 大型 1号車 */
-export function vehicleLabel(v: Vehicle): string {
-  return `${TYPE_LABEL[v.vehicle_type]} ${v.name}`;
-}

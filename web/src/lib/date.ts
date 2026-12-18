@@ -1,6 +1,17 @@
 // 日付まわりの小さな関数（タイムゾーンのずれを避けるため 'YYYY-MM-DD' 文字列で扱う）
+// 曜日・日付の書き方は、画面の言語（日本語・English・中文）に合わせる
+import { getLang } from './i18n';
 
-export const DOW = ['日', '月', '火', '水', '木', '金', '土'] as const;
+const DOW_BY_LANG = {
+  ja: ['日', '月', '火', '水', '木', '金', '土'],
+  en: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+  zh: ['日', '一', '二', '三', '四', '五', '六'],
+} as const;
+
+/** 今の言語の曜日（日曜はじまり） */
+export function dowNames(): readonly string[] {
+  return DOW_BY_LANG[getLang()];
+}
 
 export function toISO(d: Date): string {
   const y = d.getFullYear();
@@ -35,19 +46,30 @@ export function todayISO(): string {
 }
 
 export function dow(s: string): string {
-  return DOW[parseISO(s).getDay()];
+  return dowNames()[parseISO(s).getDay()];
 }
 
-/** 例: 12/7(月) */
+/** 例: 12/7(月)・Mon 12/7・12/7(周一) */
 export function md(s: string): string {
   const d = parseISO(s);
-  return `${d.getMonth() + 1}/${d.getDate()}(${DOW[d.getDay()]})`;
+  const w = dowNames()[d.getDay()];
+  const lang = getLang();
+  if (lang === 'en') return `${w} ${d.getMonth() + 1}/${d.getDate()}`;
+  return `${d.getMonth() + 1}/${d.getDate()}(${lang === 'zh' ? '周' : ''}${w})`;
 }
 
-/** 例: 2026年12月7日(月) */
+/** 例: 2026年12月7日(月)・Mon, Dec 7, 2026・2026年12月7日(周一) */
 export function longDate(s: string): string {
   const d = parseISO(s);
-  return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日(${DOW[d.getDay()]})`;
+  const lang = getLang();
+  if (lang === 'en') return d.toLocaleDateString('en-US', { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' });
+  return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日(${lang === 'zh' ? '周' : ''}${dowNames()[d.getDay()]})`;
+}
+
+/** 例: 2026年12月・December 2026・2026年12月 */
+export function monthLabel(s: string): string {
+  const d = parseISO(s);
+  return getLang() === 'en' ? d.toLocaleDateString('en-US', { year: 'numeric', month: 'long' }) : `${d.getFullYear()}年${d.getMonth() + 1}月`;
 }
 
 export function yen(n: number): string {
@@ -61,5 +83,8 @@ export function km(m: number): string {
 export function duration(sec: number): string {
   const h = Math.floor(sec / 3600);
   const m = Math.round((sec % 3600) / 60);
+  const lang = getLang();
+  if (lang === 'en') return h > 0 ? `approx. ${h} h ${m} min` : `approx. ${m} min`;
+  if (lang === 'zh') return h > 0 ? `约${h}小时${m}分钟` : `约${m}分钟`;
   return h > 0 ? `約${h}時間${m}分` : `約${m}分`;
 }

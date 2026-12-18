@@ -253,6 +253,7 @@ export type UpdateMetadataRequest = Partial<
 export interface AiChatRequest {
   trip_id: string | null;
   message: string;
+  lang?: 'ja' | 'en' | 'zh'; // 答える言語（画面の言語に合わせる）
 }
 
 export interface ApiError {

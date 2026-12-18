@@ -1,14 +1,16 @@
 // 画面で共通に使う小さな部品
 import { useEffect, type ReactNode } from 'react';
 import { IconCalendar, IconClose } from './Icons';
-import { parseISO, toISO } from '../lib/date';
+import { monthLabel, parseISO, toISO } from '../lib/date';
+import { tr, td } from '../lib/i18n';
 
 export function PageHeader({ title, lead, right, icon, color }: { title: string; lead: string; right?: ReactNode; icon?: ReactNode; color?: { bg: string; fg: string } }) {
   return (
     <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
       <div className="flex items-center gap-3">
-        {icon && color && (
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md" style={{ background: color.bg, color: color.fg }}>
+        {/* アイコンは左メニューと同じ単色の線画（国をまたいで分かる形・色に頼らない） */}
+        {icon && (
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md border border-brand-100 bg-brand-50 text-brand" data-color={color ? 'legacy' : undefined}>
             {icon}
           </span>
         )}
@@ -49,16 +51,16 @@ export function MonthNav({ month, onChange }: { month: string; onChange: (m: str
   return (
     <div className="flex items-center gap-2">
       <div className="flex items-center rounded-md border border-line bg-white p-0.5">
-        <button className="rounded px-3 py-1 text-sm hover:bg-sand" onClick={() => shift(-1)} aria-label="前の月">
+        <button className="rounded px-3 py-1 text-sm hover:bg-sand" onClick={() => shift(-1)} aria-label={tr('前の月')}>
           ‹
         </button>
-        <button className="rounded px-3 py-1 text-sm hover:bg-sand" onClick={() => shift(1)} aria-label="次の月">
+        <button className="rounded px-3 py-1 text-sm hover:bg-sand" onClick={() => shift(1)} aria-label={tr('次の月')}>
           ›
         </button>
       </div>
       <span className="flex items-center gap-1.5 font-bold text-brand">
         <IconCalendar size={18} className="text-gold" />
-        {d.getFullYear()}年{d.getMonth() + 1}月
+        {monthLabel(month)}
       </span>
     </div>
   );
@@ -78,7 +80,7 @@ export function Segments<T extends string>({ value, options, onChange }: { value
           className={`rounded px-3 py-1 text-[13px] ${value === o.key ? 'bg-brand font-bold text-white' : 'text-[#44544D] hover:bg-sand'}`}
           onClick={() => onChange(o.key)}
         >
-          {o.label}
+          {tr(o.label)}
           {o.count !== undefined && <span className={`ml-1 text-xs ${value === o.key ? 'text-white/70' : 'text-[#8A9790]'}`}>{o.count}</span>}
         </button>
       ))}
@@ -116,7 +118,7 @@ export function Modal({ title, onClose, children, footer, wide }: { title: strin
       <div className={`animate-fade-in flex max-h-[90vh] w-full flex-col rounded-xl bg-white shadow-2xl ${wide ? 'max-w-3xl' : 'max-w-lg'}`}>
         <div className="flex items-center justify-between border-b border-line px-6 py-4">
           <h2 className="text-lg font-bold text-brand">{title}</h2>
-          <button className="rounded-full p-1.5 text-[#6B7B74] hover:bg-sand" onClick={onClose} aria-label="閉じる">
+          <button className="rounded-full p-1.5 text-[#6B7B74] hover:bg-sand" onClick={onClose} aria-label={tr('閉じる')}>
             <IconClose size={18} />
           </button>
         </div>
@@ -138,7 +140,7 @@ export const btnOutline = 'rounded-md border border-brand-2 px-3 py-1 text-xs fo
 export function TripLink({ id, title, sub }: { id: string; title: string; sub?: string }) {
   return (
     <a href={`#/trips/${id}`} className="group block min-w-0">
-      <span className="block truncate font-bold text-[#2B3A34] group-hover:text-brand-2 group-hover:underline">{title}</span>
+      <span className="block truncate font-bold text-[#2B3A34] group-hover:text-brand-2 group-hover:underline">{td(title)}</span>
       {sub && <span className="block truncate text-xs text-[#8A9790]">{sub}</span>}
     </a>
   );
@@ -157,7 +159,7 @@ export function Tabs<T extends string>({ value, options, onChange }: { value: T;
           className={`-mb-px border-b-2 px-4 py-2 text-sm ${value === o.key ? 'border-brand font-bold text-brand' : 'border-transparent text-[#6B7B74] hover:text-brand'}`}
           onClick={() => onChange(o.key)}
         >
-          {o.label}
+          {tr(o.label)}
         </button>
       ))}
     </div>

@@ -233,3 +233,16 @@ export const NavUsers = (p: P) => (
     <path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.2A6.5 6.5 0 0 1 21.5 20" />
   </svg>
 );
+/** 変更（えんぴつ） */
+export const NavPencil = (p: P) => (
+  <svg {...line(p)}>
+    <path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17v3z" />
+    <path d="M14.5 7.5l2 2" />
+  </svg>
+);
+/** 削除（ごみ箱） */
+export const NavTrash = (p: P) => (
+  <svg {...line(p)}>
+    <path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v5M14 11v5" />
+  </svg>
+);

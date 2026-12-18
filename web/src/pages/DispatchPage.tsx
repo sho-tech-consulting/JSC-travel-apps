@@ -2,11 +2,12 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { DispatchArrangement, TripWithMeta, Vehicle } from '../../../shared/types';
 import { getTripsWithMeta, getVehicles, updateMetadata } from '../lib/api';
 import { addDays, diffDays, dow, md, mondayOf, parseISO, todayISO } from '../lib/date';
-import { PAGE_COLOR, TYPE_COLOR, TYPE_LABEL } from '../lib/labels';
-import { IconBus } from '../components/Icons';
+import { PAGE_COLOR, TYPE_COLOR, vehicleLabel } from '../lib/labels';
+import { IconBus, NavBus } from '../components/Icons';
 import { useToast } from '../components/Toast';
 import { OrdersSection } from '../components/OrdersPanel';
 import { Empty, Modal, MonthNav, PageHeader, Tabs, TripLink, btnGhost, btnOutline, btnPrimary, inputCls, labelCls } from '../components/ui';
+import { tr, td } from '../lib/i18n';
 
 /** 乗務員の名簿（デモ用） */
 const DRIVERS = ['比嘉 健', '金城 誠', '大城 翔', '宮城 亮', '新垣 守', '玉那覇 勇', '上原 隆', '島袋 大'];
@@ -20,13 +21,13 @@ function onDay(t: TripWithMeta, d: string) {
 }
 
 /** その日の問題（運転手が決まっていない・同じ人が2台に入っている） */
-function issuesFor(t: TripWithMeta, dayTrips: TripWithMeta[]): string[] {
-  const out: string[] = [];
+function issuesFor(t: TripWithMeta, dayTrips: TripWithMeta[]): { dup: boolean; text: string }[] {
+  const out: { dup: boolean; text: string }[] = [];
   const drivers = t.metadata.dispatch?.drivers ?? [];
-  if (drivers.length === 0) out.push('運転手が未定');
+  if (drivers.length === 0) out.push({ dup: false, text: tr('運転手が未定') });
   for (const dr of drivers) {
     const other = dayTrips.find((o) => o.id !== t.id && (o.metadata.dispatch?.drivers ?? []).some((x) => baseName(x) === baseName(dr)));
-    if (other) out.push(`${baseName(dr)} が「${other.title}」と重複`);
+    if (other) out.push({ dup: true, text: tr('{name} が「{title}」と重複', { name: td(baseName(dr)), title: td(other.title) }) });
   }
   return out;
 }
@@ -65,10 +66,10 @@ export function DispatchPage() {
   return (
     <div className="mx-auto max-w-[1400px] p-4 md:p-6">
       <PageHeader
-        title="配車手配"
-        icon={<IconBus size={24} />}
+        title={tr('配車手配')}
+        icon={<NavBus size={22} />}
         color={PAGE_COLOR.dispatch}
-        lead="バス会社への連絡と、日ごとの車両・運転手です。"
+        lead={tr('バス会社への連絡と、日ごとの車両・運転手です。')}
         right={tab === 'orders' ? <MonthNav month={month} onChange={setMonth} /> : undefined}
       />
       <Tabs
@@ -94,7 +95,7 @@ export function DispatchPage() {
 
       {/* 日付の帯 */}
       <div className="mb-5 flex items-center gap-2">
-        <button className="rounded-md border border-line bg-white px-3 py-2 text-sm hover:bg-sand" onClick={() => setFrom(addDays(from, -7))} aria-label="前の週">
+        <button className="rounded-md border border-line bg-white px-3 py-2 text-sm hover:bg-sand" onClick={() => setFrom(addDays(from, -7))} aria-label={tr('前の週')}>
           ‹
         </button>
         <div className="flex flex-1 gap-1.5 overflow-x-auto pb-1">
@@ -111,31 +112,31 @@ export function DispatchPage() {
                   on ? 'border-brand bg-brand text-white' : 'border-line bg-white hover:bg-sand'
                 }`}
               >
-                <span className={`text-[11px] ${on ? 'text-white/70' : w === '土' ? 'text-teal' : w === '日' ? 'text-terra' : 'text-[#9AA69F]'}`}>{w}</span>
+                <span className={`text-[11px] ${on ? 'text-white/70' : parseISO(d).getDay() === 6 ? 'text-teal' : parseISO(d).getDay() === 0 ? 'text-terra' : 'text-[#9AA69F]'}`}>{w}</span>
                 <span className="text-lg font-bold leading-tight">{parseISO(d).getDate()}</span>
-                {d === today && <span className={`text-[10px] font-bold ${on ? 'text-gold' : 'text-brand-2'}`}>今日</span>}
-                <span className={`text-[10px] ${on ? 'text-white/70' : 'text-[#9AA69F]'}`}>{n}台</span>
-                {iss > 0 && <span className="absolute right-2 top-2 h-2 w-2 rounded-md bg-terra" title="運転手が決まっていない車両があります" />}
+                {d === today && <span className={`text-[10px] font-bold ${on ? 'text-gold' : 'text-brand-2'}`}>{tr('今日')}</span>}
+                <span className={`text-[10px] ${on ? 'text-white/70' : 'text-[#9AA69F]'}`}>{tr('{n}台', { n })}</span>
+                {iss > 0 && <span className="absolute right-2 top-2 h-2 w-2 rounded-md bg-terra" title={tr('運転手が決まっていない車両があります')} />}
               </button>
             );
           })}
         </div>
-        <button className="rounded-md border border-line bg-white px-3 py-2 text-sm hover:bg-sand" onClick={() => setFrom(addDays(from, 7))} aria-label="次の週">
+        <button className="rounded-md border border-line bg-white px-3 py-2 text-sm hover:bg-sand" onClick={() => setFrom(addDays(from, 7))} aria-label={tr('次の週')}>
           ›
         </button>
       </div>
 
       {dayTrips.length === 0 ? (
-        <Empty>{md(day)} に動く車両はありません</Empty>
+        <Empty>{tr('{date} に動く車両はありません', { date: md(day) })}</Empty>
       ) : (
         <div className="max-w-5xl overflow-x-auto rounded-lg border border-line bg-white">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-line bg-sand text-left text-xs text-[#6B7B74]">
-                <th className="px-4 py-2.5 font-medium">車両</th>
-                <th className="px-3 py-2.5 font-medium">案件</th>
-                <th className="px-3 py-2.5 font-medium">運転手</th>
-                <th className="px-3 py-2.5 font-medium">ガイド</th>
+                <th className="px-4 py-2.5 font-medium">{tr('車両')}</th>
+                <th className="px-3 py-2.5 font-medium">{tr('案件')}</th>
+                <th className="px-3 py-2.5 font-medium">{tr('運転手')}</th>
+                <th className="px-3 py-2.5 font-medium">{tr('ガイド')}</th>
                 <th className="px-4 py-2.5" />
               </tr>
             </thead>
@@ -155,29 +156,29 @@ export function DispatchPage() {
                           <span className="grid h-7 w-7 place-items-center rounded-lg text-white" style={{ background: TYPE_COLOR[v.vehicle_type] }}>
                             <IconBus size={16} />
                           </span>
-                          {TYPE_LABEL[v.vehicle_type]} {v.name}
+                          {vehicleLabel(v, false)}
                         </div>
                         <div className="pl-9 text-xs text-[#8A9790]">
-                          {t.pax}名 / {v.capacity}席
+                          {tr('{n}名', { n: t.pax })} / {tr('{n}席', { n: v.capacity })}
                         </div>
                       </td>
                       <td className="max-w-[240px] px-3 py-3">
-                        <TripLink id={t.id} title={t.title} sub={`${total}日間の${dayNo}日目${dayNo === 1 && dsp ? ` ・ ${dsp.meeting_at.slice(11, 16)}集合` : ''}`} />
+                        <TripLink id={t.id} title={t.title} sub={`${tr('{total}日間の{n}日目', { total, n: dayNo })}${dayNo === 1 && dsp ? ` ・ ${tr('{time}集合', { time: dsp.meeting_at.slice(11, 16) })}` : ''}`} />
                       </td>
                       <td className="px-3 py-3">
-                        {(dsp?.drivers ?? []).length === 0 ? <span className="font-bold text-terra">未定</span> : dsp?.drivers.join('、')}
+                        {(dsp?.drivers ?? []).length === 0 ? <span className="font-bold text-terra">{tr('未定')}</span> : dsp?.drivers.map(td).join(', ')}
                         {iss
-                          .filter((m) => m.includes('重複'))
+                          .filter((m) => m.dup)
                           .map((m) => (
-                            <div key={m} className="text-xs text-terra">
-                              {m}
+                            <div key={m.text} className="text-xs text-terra">
+                              {m.text}
                             </div>
                           ))}
                       </td>
-                      <td className="px-3 py-3">{dsp?.guide ? baseName(dsp.guide) : <span className="text-[#9AA69F]">なし</span>}</td>
+                      <td className="px-3 py-3">{dsp?.guide ? baseName(dsp.guide) : <span className="text-[#9AA69F]">{tr('なし')}</span>}</td>
                       <td className="whitespace-nowrap px-4 py-3 text-right">
                         <button className={btnOutline} onClick={() => setEdit(t)}>
-                          運転手を決める
+                          {tr('運転手を決める')}
                         </button>
                       </td>
                     </tr>
@@ -187,11 +188,11 @@ export function DispatchPage() {
           </table>
           {vehicles.length > dayTrips.length && (
             <p className="border-t border-line px-4 py-2.5 text-xs text-[#8A9790]">
-              空いている車両：
+              {tr('空いている車両：')}
               {vehicles
                 .filter((v) => !dayTrips.some((t) => t.vehicle_id === v.id))
-                .map((v) => `${TYPE_LABEL[v.vehicle_type]} ${v.name}`)
-                .join('、')}
+                .map((v) => vehicleLabel(v, false))
+                .join(', ')}
             </p>
           )}
         </div>
@@ -209,7 +210,7 @@ export function DispatchPage() {
             await updateMetadata(edit.id, { dispatch: dsp });
             setEdit(null);
             await load();
-            toast.show(`「${edit.title}」の運転手を保存しました`, { tone: 'success' });
+            toast.show(tr('「{title}」の運転手を保存しました', { title: td(edit.title) }), { tone: 'success' });
           }}
         />
       )}
@@ -234,23 +235,23 @@ function CrewModal({ trip, others, onClose, onSave }: { trip: TripWithMeta; othe
 
   return (
     <Modal
-      title="運転手を決める"
+      title={tr('運転手を決める')}
       onClose={onClose}
       footer={
         <>
           <button className={btnGhost} onClick={onClose}>
-            キャンセル
+            {tr('キャンセル')}
           </button>
           <button className={btnPrimary} onClick={() => onSave(d)}>
-            保存する
+            {tr('保存する')}
           </button>
         </>
       }
     >
       <p className="mb-4 text-sm text-[#6B7B74]">
-        {trip.title} ・ {md(trip.start_date)}〜{md(trip.end_date)}（{days}日間）・ {trip.pax}名
+        {td(trip.title)} ・ {md(trip.start_date)}〜{md(trip.end_date)}（{tr('{n}日間', { n: days })}）・ {tr('{n}名', { n: trip.pax })}
       </p>
-      <label className={labelCls}>運転手（{days >= 4 ? '4日以上なので2名がおすすめ' : '1名以上'}）</label>
+      <label className={labelCls}>{tr('運転手（{hint}）', { hint: days >= 4 ? tr('4日以上なので2名がおすすめ') : tr('1名以上') })}</label>
       <div className="mb-4 grid grid-cols-2 gap-2">
         {DRIVERS.map((name) => {
           const b = busy(name);
@@ -262,24 +263,26 @@ function CrewModal({ trip, others, onClose, onSave }: { trip: TripWithMeta; othe
               className={`rounded-md border px-3 py-2 text-left text-sm ${on ? 'border-brand bg-brand-50 font-bold text-brand' : 'border-line hover:bg-sand'}`}
             >
               {on ? '✓ ' : ''}
-              {name}
-              {b && <span className="block truncate text-[11px] font-normal text-terra">同じ期間に「{b.title}」</span>}
+              {td(name)}
+              {b && <span className="block truncate text-[11px] font-normal text-terra">{tr('同じ期間に「{title}」', { title: td(b.title) })}</span>}
             </button>
           );
         })}
       </div>
       <div className="grid grid-cols-2 gap-4">
         <div className="col-span-2">
-          <label className={labelCls}>ガイド</label>
+          <label className={labelCls}>{tr('ガイド')}</label>
           <select className={inputCls} value={d.guide ?? ''} onChange={(e) => setD({ ...d, guide: e.target.value || null })}>
-            <option value="">なし</option>
+            <option value="">{tr('なし')}</option>
             {GUIDES.map((g) => (
-              <option key={g}>{g}</option>
+              <option key={g} value={g}>
+                {td(g)}
+              </option>
             ))}
           </select>
         </div>
         <div>
-          <label className={labelCls}>集合時刻（{md(trip.start_date)}）</label>
+          <label className={labelCls}>{tr('集合時刻（{date}）', { date: md(trip.start_date) })}</label>
           <input
             type="time"
             className={inputCls}
@@ -288,14 +291,14 @@ function CrewModal({ trip, others, onClose, onSave }: { trip: TripWithMeta; othe
           />
         </div>
         <div>
-          <label className={labelCls}>状態</label>
+          <label className={labelCls}>{tr('状態')}</label>
           <select className={inputCls} value={d.status} onChange={(e) => setD({ ...d, status: e.target.value === 'confirmed' ? 'confirmed' : 'pending' })}>
-            <option value="pending">未確定</option>
-            <option value="confirmed">確定</option>
+            <option value="pending">{tr('未確定')}</option>
+            <option value="confirmed">{tr('確定')}</option>
           </select>
         </div>
         <div className="col-span-2">
-          <label className={labelCls}>集合場所</label>
+          <label className={labelCls}>{tr('集合場所')}</label>
           <input className={inputCls} value={d.meeting_point} onChange={(e) => setD({ ...d, meeting_point: e.target.value })} />
         </div>
       </div>

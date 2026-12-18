@@ -2,11 +2,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { TripStatus, TripSummary, Vehicle, VehicleType } from '../../../shared/types';
 import { ApiError, getTrips, getVehicles, moveTrip } from '../lib/api';
-import { DOW, addDays, diffDays, md, parseISO, toISO, todayISO } from '../lib/date';
-import { STATUS_LABEL, TYPE_LABEL } from '../lib/labels';
+import { dowNames, addDays, diffDays, md, monthLabel, parseISO, toISO, todayISO } from '../lib/date';
+import { STATUS_LABEL, TYPE_LABEL, typeShort, vehicleLabel } from '../lib/labels';
 import { IconBus, IconCalendar, IconClose, IconSearch, IconUsers } from '../components/Icons';
 import { useToast } from '../components/Toast';
 import { NewTripModal } from '../components/NewTripModal';
+import { tr, td } from '../lib/i18n';
 
 /** カレンダーの予定の色（Google カレンダー風の塗り） */
 const EVENT_COLOR: Record<TripStatus, string> = {
@@ -113,15 +114,14 @@ export function TripListPage({ query }: { query: string }) {
     if (!statusOn[t.status]) return false;
     const v = vehicleOf(t);
     if (v && !typeOn[v.vehicle_type]) return false;
-    return !q || `${t.title}${t.customer_name}${t.area}`.toLowerCase().includes(q);
+    return !q || `${td(t.title)}${td(t.customer_name)}${td(t.area)}`.toLowerCase().includes(q);
   });
 
   const title = (() => {
-    const d = parseISO(cursor);
-    if (view === 'month') return `${d.getFullYear()}年${d.getMonth() + 1}月`;
+    if (view === 'month') return monthLabel(cursor);
     const s = parseISO(gridStart);
     const e = parseISO(addDays(gridStart, 6));
-    return s.getMonth() === e.getMonth() ? `${s.getFullYear()}年${s.getMonth() + 1}月` : `${s.getFullYear()}年${s.getMonth() + 1}月〜${e.getMonth() + 1}月`;
+    return s.getMonth() === e.getMonth() ? monthLabel(gridStart) : `${monthLabel(gridStart)} – ${monthLabel(addDays(gridStart, 6))}`;
   })();
   const step = (n: number) => {
     if (view === 'week') setCursor(addDays(cursor, n * 7));
@@ -171,10 +171,10 @@ export function TripListPage({ query }: { query: string }) {
     setTrips((ts) => ts.map((x) => (x.id === t.id ? { ...x, ...after } : x)));
     try {
       await moveTrip(t.id, after);
-      toast.show(`「${t.title}」を ${md(after.start_date)} からに変更しました`, {
+      toast.show(tr('「{title}」を {date} からに変更しました', { title: td(t.title), date: md(after.start_date) }), {
         tone: 'success',
         action: {
-          label: '元に戻す',
+          label: tr('元に戻す'),
           onClick: async () => {
             await moveTrip(t.id, before);
             void reload();
@@ -183,7 +183,7 @@ export function TripListPage({ query }: { query: string }) {
       });
     } catch (err) {
       setTrips((ts) => ts.map((x) => (x.id === t.id ? { ...x, ...before } : x)));
-      toast.show(err instanceof ApiError ? err.message : '動かせませんでした', { tone: 'error', ms: 3200 });
+      toast.show(err instanceof ApiError ? err.message : tr('動かせませんでした'), { tone: 'error', ms: 3200 });
     }
   };
 
@@ -206,7 +206,7 @@ export function TripListPage({ query }: { query: string }) {
           className="flex w-fit items-center gap-3 rounded-xl border border-line bg-white py-3 pl-4 pr-6 text-sm font-bold text-[#2B3A34] shadow-md hover:bg-sand"
           onClick={() => setShowNew(today)}
         >
-          <span className="text-2xl leading-none text-brand-2">＋</span>新規案件
+          <span className="text-2xl leading-none text-brand-2">＋</span>{tr('新規案件')}
         </button>
 
         <MiniMonth
@@ -218,7 +218,7 @@ export function TripListPage({ query }: { query: string }) {
         />
 
         <div>
-          <div className="mb-1.5 text-xs font-bold text-[#6B7B74]">状態</div>
+          <div className="mb-1.5 text-xs font-bold text-[#6B7B74]">{tr('状態')}</div>
           {(Object.keys(EVENT_COLOR) as TripStatus[]).map((s) => (
             <label key={s} className="flex cursor-pointer items-center gap-2.5 rounded px-1 py-1 text-sm hover:bg-sand">
               <input
@@ -233,7 +233,7 @@ export function TripListPage({ query }: { query: string }) {
           ))}
         </div>
         <div>
-          <div className="mb-1.5 text-xs font-bold text-[#6B7B74]">車両</div>
+          <div className="mb-1.5 text-xs font-bold text-[#6B7B74]">{tr('車両')}</div>
           {(['large', 'medium', 'micro'] as VehicleType[]).map((k) => (
             <label key={k} className="flex cursor-pointer items-center gap-2.5 rounded px-1 py-1 text-sm hover:bg-sand">
               <input
@@ -242,7 +242,7 @@ export function TripListPage({ query }: { query: string }) {
                 onChange={(e) => setTypeOn({ ...typeOn, [k]: e.target.checked })}
                 className="h-4 w-4 cursor-pointer accent-brand"
               />
-              {TYPE_LABEL[k]}バス
+              {tr('{type}バス', { type: TYPE_LABEL[k] })}
             </label>
           ))}
         </div>
@@ -252,12 +252,12 @@ export function TripListPage({ query }: { query: string }) {
       <section className="flex min-w-0 flex-1 flex-col bg-white">
         <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-2.5">
           <button className="rounded-md border border-line px-4 py-1.5 text-sm font-medium hover:bg-sand" onClick={() => setCursor(today)}>
-            今日
+            {tr('今日')}
           </button>
-          <button className="grid h-8 w-8 place-items-center rounded-full text-lg text-[#44544D] hover:bg-sand" onClick={() => step(-1)} aria-label="前へ">
+          <button className="grid h-8 w-8 place-items-center rounded-full text-lg text-[#44544D] hover:bg-sand" onClick={() => step(-1)} aria-label={tr('前へ')}>
             ‹
           </button>
-          <button className="grid h-8 w-8 place-items-center rounded-full text-lg text-[#44544D] hover:bg-sand" onClick={() => step(1)} aria-label="次へ">
+          <button className="grid h-8 w-8 place-items-center rounded-full text-lg text-[#44544D] hover:bg-sand" onClick={() => step(1)} aria-label={tr('次へ')}>
             ›
           </button>
           <h1 className="ml-1 text-xl font-medium text-[#2B3A34]">{title}</h1>
@@ -265,7 +265,7 @@ export function TripListPage({ query }: { query: string }) {
           <div className="ml-auto flex items-center gap-2">
             <label className="hidden items-center gap-2 rounded-md border border-line px-3 py-1.5 text-sm md:flex">
               <IconSearch size={15} className="text-[#9AA69F]" />
-              <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="案件を探す" className="w-32 bg-transparent outline-none" />
+              <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={tr('案件を探す')} className="w-32 bg-transparent outline-none" />
             </label>
             <div className="flex rounded-md border border-line p-0.5">
               {(
@@ -275,19 +275,19 @@ export function TripListPage({ query }: { query: string }) {
                 ] as const
               ).map(([k, l]) => (
                 <button key={k} className={`rounded px-3.5 py-1 text-sm ${view === k ? 'bg-brand-100 font-bold text-brand' : 'text-[#44544D] hover:bg-sand'}`} onClick={() => setView(k)}>
-                  {l}
+                  {tr(l)}
                 </button>
               ))}
             </div>
             <button className="rounded-md bg-brand px-3 py-1.5 text-sm font-bold text-white lg:hidden" onClick={() => setShowNew(today)}>
-              ＋ 新規
+              {tr('＋ 新規')}
             </button>
           </div>
         </div>
 
         {/* 曜日 */}
         <div className="grid grid-cols-7 border-b border-line">
-          {DOW.map((w, i) => (
+          {dowNames().map((w, i) => (
             <div key={w} className={`py-1.5 text-center text-[11px] font-medium ${i === 0 ? 'text-terra' : i === 6 ? 'text-[#3B82C4]' : 'text-[#6B7B74]'}`}>
               {w}
             </div>
@@ -325,7 +325,7 @@ export function TripListPage({ query }: { query: string }) {
                               isToday ? 'bg-[#2F7BC4] text-white' : out ? 'text-[#B9C2BD]' : 'text-[#2B3A34]'
                             }`}
                           >
-                            {dd.getDate() === 1 ? `${dd.getMonth() + 1}月${dd.getDate()}日` : dd.getDate()}
+                            {dd.getDate() === 1 ? tr('{m}月{d}日', { m: dd.getMonth() + 1, d: dd.getDate() }) : dd.getDate()}
                           </span>
                         </div>
                         {hidden > 0 && (
@@ -337,7 +337,7 @@ export function TripListPage({ query }: { query: string }) {
                               setMore({ date: d, x: e.clientX, y: e.clientY });
                             }}
                           >
-                            他 {hidden} 件
+                            {tr('他 {n} 件', { n: hidden })}
                           </button>
                         )}
                       </div>
@@ -357,7 +357,7 @@ export function TripListPage({ query }: { query: string }) {
                         key={s.trip.id}
                         role="button"
                         tabIndex={0}
-                        title={`${s.trip.title}（${md(s.trip.start_date)}〜${md(s.trip.end_date)}）`}
+                        title={`${td(s.trip.title)}（${md(s.trip.start_date)}〜${md(s.trip.end_date)}）`}
                         onPointerDown={(e) => onDown(e, s.trip)}
                         onPointerMove={onMove}
                         onPointerUp={onUp}
@@ -381,8 +381,8 @@ export function TripListPage({ query }: { query: string }) {
                               : undefined,
                         }}
                       >
-                        {v && <span className="shrink-0 rounded-sm bg-white/25 px-1 text-[10px] leading-4">{TYPE_LABEL[v.vehicle_type].slice(0, 2)}{v.name.replace('号車', '')}</span>}
-                        <span className="truncate">{s.trip.title}</span>
+                        {v && <span className="shrink-0 rounded-sm bg-white/25 px-1 text-[10px] leading-4">{typeShort(v.vehicle_type)}{v.name.replace(/号車$/, '')}</span>}
+                        <span className="truncate">{td(s.trip.title)}</span>
                       </div>
                     );
                   })}
@@ -398,7 +398,7 @@ export function TripListPage({ query }: { query: string }) {
               {STATUS_LABEL[s]}
             </span>
           ))}
-          <span className="ml-auto">クリックで詳細 ・ ドラッグで日付を変更 ・ 日付をダブルクリックで新規</span>
+          <span className="ml-auto">{tr('クリックで詳細 ・ ドラッグで日付を変更 ・ 日付をダブルクリックで新規')}</span>
         </div>
       </section>
 
@@ -411,7 +411,7 @@ export function TripListPage({ query }: { query: string }) {
       {more && (
         <Popover x={more.x} y={more.y} onClose={() => setMore(null)}>
           <div className="mb-2 text-center">
-            <div className="text-xs text-[#6B7B74]">{DOW[parseISO(more.date).getDay()]}</div>
+            <div className="text-xs text-[#6B7B74]">{dowNames()[parseISO(more.date).getDay()]}</div>
             <div className="text-2xl font-medium text-[#2B3A34]">{parseISO(more.date).getDate()}</div>
           </div>
           <div className="space-y-1">
@@ -427,7 +427,7 @@ export function TripListPage({ query }: { query: string }) {
                     setPop({ trip: t, x: e.clientX, y: e.clientY });
                   }}
                 >
-                  {t.title}
+                  {td(t.title)}
                 </button>
               ))}
           </div>
@@ -441,7 +441,7 @@ export function TripListPage({ query }: { query: string }) {
           onClose={() => setShowNew(null)}
           onCreated={(t) => {
             setShowNew(null);
-            toast.show(`「${t.title}」を登録しました`, { tone: 'success' });
+            toast.show(tr('「{title}」を登録しました', { title: td(t.title) }), { tone: 'success' });
             setCursor(t.start_date);
             void reload();
           }}
@@ -465,19 +465,19 @@ function MiniMonth({ cursor, today, onPick }: { cursor: string; today: string; o
     <div>
       <div className="mb-1 flex items-center justify-between px-1">
         <span className="text-sm font-medium text-[#2B3A34]">
-          {parseISO(base).getFullYear()}年{m + 1}月
+          {monthLabel(base)}
         </span>
         <span className="flex">
-          <button className="grid h-7 w-7 place-items-center rounded-full hover:bg-sand" onClick={() => shift(-1)} aria-label="前の月">
+          <button className="grid h-7 w-7 place-items-center rounded-full hover:bg-sand" onClick={() => shift(-1)} aria-label={tr('前の月')}>
             ‹
           </button>
-          <button className="grid h-7 w-7 place-items-center rounded-full hover:bg-sand" onClick={() => shift(1)} aria-label="次の月">
+          <button className="grid h-7 w-7 place-items-center rounded-full hover:bg-sand" onClick={() => shift(1)} aria-label={tr('次の月')}>
             ›
           </button>
         </span>
       </div>
       <div className="grid grid-cols-7 text-center text-[10px] text-[#8A9790]">
-        {DOW.map((w) => (
+        {dowNames().map((w) => (
           <span key={w} className="py-0.5">
             {w}
           </span>
@@ -526,7 +526,7 @@ function Popover({ x, y, onClose, children }: { x: number; y: number; onClose: (
   const top = Math.min(y + 12, window.innerHeight - 260);
   return (
     <div ref={ref} className="animate-fade-in fixed z-50 rounded-lg border border-line bg-white p-4 shadow-2xl" style={{ left, top, width: W }}>
-      <button className="absolute right-2 top-2 rounded-full p-1.5 text-[#6B7B74] hover:bg-sand" onClick={onClose} aria-label="閉じる">
+      <button className="absolute right-2 top-2 rounded-full p-1.5 text-[#6B7B74] hover:bg-sand" onClick={onClose} aria-label={tr('閉じる')}>
         <IconClose size={16} />
       </button>
       {children}
@@ -541,28 +541,28 @@ function EventCard({ trip, vehicle }: { trip: TripSummary; vehicle: Vehicle | nu
       <div className="flex items-start gap-3">
         <span className="mt-1.5 h-3.5 w-3.5 shrink-0 rounded" style={{ background: EVENT_COLOR[trip.status] }} />
         <div className="min-w-0">
-          <div className="text-lg font-medium leading-snug text-[#2B3A34]">{trip.title}</div>
+          <div className="text-lg font-medium leading-snug text-[#2B3A34]">{td(trip.title)}</div>
           <div className="text-sm text-[#44544D]">
-            {md(trip.start_date)}〜{md(trip.end_date)}（{days}日間）
+            {md(trip.start_date)}〜{md(trip.end_date)}（{tr('{n}日間', { n: days })}）
           </div>
         </div>
       </div>
       <dl className="mt-3 space-y-1.5 pl-[26px] text-sm text-[#44544D]">
         <div className="flex items-center gap-2">
           <IconCalendar size={15} className="text-[#8A9790]" />
-          {STATUS_LABEL[trip.status]} ・ {trip.customer_name}
+          {STATUS_LABEL[trip.status]} ・ {td(trip.customer_name)}
         </div>
         <div className="flex items-center gap-2">
           <IconUsers size={15} className="text-[#8A9790]" />
-          {trip.pax}名{trip.language ? ` ・ ${trip.language}` : ''}
+          {tr('{n}名', { n: trip.pax })}{trip.language ? ` ・ ${td(trip.language)}` : ''}
         </div>
         <div className="flex items-center gap-2">
           <IconBus size={15} className="text-[#8A9790]" />
-          {vehicle ? `${TYPE_LABEL[vehicle.vehicle_type]} ${vehicle.name}（${vehicle.capacity}席）` : '車両 未定'}
+          {vehicle ? vehicleLabel(vehicle) : tr('車両 未定')}
         </div>
       </dl>
       <a href={`#/trips/${trip.id}`} className="mt-4 ml-[26px] inline-block rounded-md bg-brand px-4 py-1.5 text-sm font-bold text-white hover:bg-brand-2">
-        詳細を開く
+        {tr('詳細を開く')}
       </a>
     </div>
   );

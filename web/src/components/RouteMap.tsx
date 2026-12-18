@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import maps from '../data/maps.json';
 import { IconLocate } from './Icons';
+import { tr, td } from '../lib/i18n';
 
 export type MapKey = 'd1' | 'd2' | 'd3' | 'all';
 interface MapData {
@@ -109,7 +110,7 @@ export function RouteMap({ mapKey, highlight }: { mapKey: MapKey; highlight: str
               textShadow: '0 0 3px #fff, 0 0 3px #fff, 0 0 2px #fff',
             }}
           >
-            {t}
+            {td(t)}
           </span>
         ))}
         {data.pins.map(([label, name, x, y], i) => {
@@ -136,12 +137,12 @@ export function RouteMap({ mapKey, highlight }: { mapKey: MapKey; highlight: str
                   className={`${below ? 'mt-1' : 'mb-1'} whitespace-nowrap rounded-lg bg-white px-2 py-0.5 text-[11px] font-bold shadow ${on ? 'ring-2 ring-gold' : ''}`}
                   style={{ color }}
                 >
-                  {name}
+                  {td(name)}
                 </div>
                 <svg width="30" height="38" viewBox="0 0 30 38" aria-hidden>
                   <path d="M15 37C15 37 2 22.5 2 14a13 13 0 0 1 26 0c0 8.5-13 23-13 23z" fill={color} stroke="#fff" strokeWidth="2" />
                   <text x="15" y="19" textAnchor="middle" fontSize="12" fontWeight="700" fill="#fff" fontFamily="M PLUS 2, sans-serif">
-                    {disp}
+                    {disp === '空' ? '✈' : disp === '宿' ? 'H' : disp}
                   </text>
                 </svg>
               </div>
@@ -152,11 +153,11 @@ export function RouteMap({ mapKey, highlight }: { mapKey: MapKey; highlight: str
 
       {/* 操作ボタン */}
       <div className="absolute right-3 top-3 flex flex-col overflow-hidden rounded-md bg-white shadow-md" onPointerDown={(e) => e.stopPropagation()}>
-        <button className="h-9 w-9 text-lg text-[#44544D] hover:bg-sand" onClick={() => zoomAt(1.3, size.w / 2, size.h / 2)} aria-label="拡大">
+        <button className="h-9 w-9 text-lg text-[#44544D] hover:bg-sand" onClick={() => zoomAt(1.3, size.w / 2, size.h / 2)} aria-label={tr('拡大')}>
           ＋
         </button>
         <div className="h-px bg-line" />
-        <button className="h-9 w-9 text-lg text-[#44544D] hover:bg-sand" onClick={() => zoomAt(1 / 1.3, size.w / 2, size.h / 2)} aria-label="縮小">
+        <button className="h-9 w-9 text-lg text-[#44544D] hover:bg-sand" onClick={() => zoomAt(1 / 1.3, size.w / 2, size.h / 2)} aria-label={tr('縮小')}>
           −
         </button>
       </div>
@@ -164,13 +165,13 @@ export function RouteMap({ mapKey, highlight }: { mapKey: MapKey; highlight: str
         className="absolute bottom-3 right-3 grid h-9 w-9 place-items-center rounded-md bg-white text-brand-2 shadow-md hover:bg-sand"
         onPointerDown={(e) => e.stopPropagation()}
         onClick={fit}
-        aria-label="全体を表示"
-        title="全体を表示"
+        aria-label={tr('全体を表示')}
+        title={tr('全体を表示')}
       >
         <IconLocate size={18} />
       </button>
       <div className="pointer-events-none absolute bottom-2 left-3 rounded bg-white/80 px-1.5 text-[10px] text-[#6B7B74]">
-        地図は見本（無料版）・道順は実際の道路データから作成
+        {tr('地図は見本（無料版）・道順は実際の道路データから作成')}
       </div>
     </div>
   );

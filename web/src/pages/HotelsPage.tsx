@@ -3,12 +3,13 @@ import type { AccommodationArrangement, TripWithMeta } from '../../../shared/typ
 import { getTripsWithMeta, updateMetadata } from '../lib/api';
 import { addDays, diffDays, md, todayISO } from '../lib/date';
 import { useToast } from '../components/Toast';
-import { IconBed } from '../components/Icons';
+import { NavBed } from '../components/Icons';
 import { PAGE_COLOR } from '../lib/labels';
 import { OrdersSection } from '../components/OrdersPanel';
 import { AccommodationModal } from '../components/AccommodationModal';
 import { saveNightPatch } from '../lib/hotelSync';
 import { Chip, Empty, MonthNav, PageHeader, Segments, Tabs, TripLink, btnOutline, monthRange } from '../components/ui';
+import { tr, td } from '../lib/i18n';
 
 type RowStatus = 'missing' | 'pending' | 'arranged' | 'cancelled';
 interface Row {
@@ -73,12 +74,12 @@ export function HotelsPage() {
   const markArranged = async (row: Row) => {
     if (!row.acc) return;
     await save(row, { ...row.acc, status: 'arranged' });
-    toast.show(`${row.acc.hotel_name}（${md(row.date)}）を予約済みにしました`, { tone: 'success' });
+    toast.show(tr('{hotel}（{date}）を予約済みにしました', { hotel: td(row.acc.hotel_name), date: md(row.date) }), { tone: 'success' });
   };
 
   return (
     <div className="mx-auto max-w-[1400px] p-4 md:p-6">
-      <PageHeader title="宿泊手配" lead="ホテルへの連絡と、泊ごとの予約状況です。" icon={<IconBed size={24} />} color={PAGE_COLOR.hotels} right={<MonthNav month={month} onChange={setMonth} />} />
+      <PageHeader title={tr('宿泊手配')} lead={tr('ホテルへの連絡と、泊ごとの予約状況です。')} icon={<NavBed size={22} />} color={PAGE_COLOR.hotels} right={<MonthNav month={month} onChange={setMonth} />} />
       <Tabs
         value={tab}
         onChange={setTab}
@@ -116,7 +117,7 @@ export function HotelsPage() {
           </div>
 
           {byDate.length === 0 ? (
-            <Empty>該当する宿泊はありません</Empty>
+            <Empty>{tr('該当する宿泊はありません')}</Empty>
           ) : (
             <div className="overflow-hidden rounded-lg border border-line bg-white">
               {byDate.map((d) => {
@@ -128,25 +129,25 @@ export function HotelsPage() {
                     </div>
                     {list.map((r) => (
                       <div key={`${r.trip.id}-${r.night}`} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 border-b border-line/70 px-4 py-3 last:border-0 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_90px_110px]">
-                        <TripLink id={r.trip.id} title={r.trip.title} sub={`${r.night}泊目 ・ ${r.trip.pax}名`} />
+                        <TripLink id={r.trip.id} title={r.trip.title} sub={`${tr('{n}泊目', { n: r.night })} ・ ${tr('{n}名', { n: r.trip.pax })}`} />
                         <div className="order-3 col-span-2 min-w-0 text-sm md:order-none md:col-span-1">
-                          {r.acc ? <span className="block truncate text-[#2B3A34]">{r.acc.hotel_name}</span> : <span className="text-[#9AA69F]">—</span>}
+                          {r.acc ? <span className="block truncate text-[#2B3A34]">{td(r.acc.hotel_name)}</span> : <span className="text-[#9AA69F]">—</span>}
                         </div>
                         <div className="order-2 md:order-none">
-                          <Chip tone={ROW_LABEL[r.status].tone}>{ROW_LABEL[r.status].label}</Chip>
+                          <Chip tone={ROW_LABEL[r.status].tone}>{tr(ROW_LABEL[r.status].label)}</Chip>
                         </div>
                         <div className="order-4 col-span-2 md:order-none md:col-span-1 md:text-right">
                           {r.status === 'missing' ? (
                             <button className={btnOutline} onClick={() => setEdit(r)}>
-                              ホテルを決める
+                              {tr('ホテルを決める')}
                             </button>
                           ) : r.status === 'pending' ? (
                             <button className={btnOutline} onClick={() => markArranged(r)}>
-                              予約できた
+                              {tr('予約できた')}
                             </button>
                           ) : (
                             <button className="text-xs text-[#6B7B74] hover:text-brand hover:underline" onClick={() => setEdit(r)}>
-                              変更
+                              {tr('変更')}
                             </button>
                           )}
                         </div>
@@ -165,7 +166,7 @@ export function HotelsPage() {
 
       {edit && (
         <AccommodationModal
-          tripTitle={edit.trip.title}
+          tripTitle={td(edit.trip.title)}
           pax={edit.trip.pax}
           date={edit.date}
           night={edit.night}
@@ -174,7 +175,7 @@ export function HotelsPage() {
           onSave={async (acc) => {
             await save(edit, acc);
             setEdit(null);
-            toast.show(`${md(edit.date)} の宿泊を保存しました`, { tone: 'success' });
+            toast.show(tr('{date} の宿泊を保存しました', { date: md(edit.date) }), { tone: 'success' });
           }}
         />
       )}

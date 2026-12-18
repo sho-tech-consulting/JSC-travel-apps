@@ -2,6 +2,7 @@
 // API があるときは Workers（Cookie でログイン状態を持つ）、デモ版ではこのブラウザの中だけで動かす
 import type { LoginRequest, PublicUser, RegisterRequest } from '../../../shared/types';
 import { API_BASE, ApiError, DEMO_MODE } from './api';
+import { tr } from './i18n';
 
 
 async function http<T>(path: string, body?: unknown): Promise<T> {
@@ -13,7 +14,7 @@ async function http<T>(path: string, body?: unknown): Promise<T> {
   });
   if (!res.ok) {
     const b = (await res.json().catch(() => ({}))) as { error?: string };
-    throw new ApiError(b.error ?? `エラー（${res.status}）`, res.status);
+    throw new ApiError(b.error ?? tr('エラー（{status}）', { status: res.status }), res.status);
   }
   return (await res.json()) as T;
 }

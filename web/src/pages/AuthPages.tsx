@@ -4,6 +4,7 @@ import { ApiError, DEMO_MODE } from '../lib/api';
 import { login, register } from '../lib/auth';
 import { useAuth } from '../components/Auth';
 import { useToast } from '../components/Toast';
+import { tr, td, getLang, LangSwitch } from '../lib/i18n';
 
 /* ---------- 共通の部品 ---------- */
 
@@ -28,7 +29,7 @@ function Brand() {
       </span>
       <span className="leading-tight">
         <span className="block text-[17px] font-bold tracking-wide text-brand">Japan Service Company</span>
-        <span className="block text-[10px] text-[#7A8A82]">旅程管理システム</span>
+        <span className="block text-[10px] text-[#7A8A82]">{tr('旅程管理システム')}</span>
       </span>
     </div>
   );
@@ -38,6 +39,10 @@ function Card({ width, children }: { width: number; children: ReactNode }) {
   return (
     <div className="relative grid min-h-full place-items-center px-4 py-10">
       <AuthBackground />
+      {/* 言語の切り替え（ログイン前でも選べる） */}
+      <div className="absolute right-4 top-4 z-10">
+        <LangSwitch dark />
+      </div>
       <div className="animate-fade-in relative w-full rounded-xl bg-white p-[41px] shadow-[0_24px_60px_-20px_rgba(15,40,30,0.45)]" style={{ maxWidth: width }}>
         {children}
       </div>
@@ -84,7 +89,7 @@ function PasswordInput({ value, onChange, placeholder, bad, autoComplete }: { va
         type="button"
         className="absolute right-2.5 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded text-[#8A9790] hover:text-brand"
         onClick={() => setShow((v) => !v)}
-        aria-label={show ? 'パスワードを隠す' : 'パスワードを表示'}
+        aria-label={show ? tr('パスワードを隠す') : tr('パスワードを表示')}
       >
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
           <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" stroke="currentColor" strokeWidth="1.8" />
@@ -136,7 +141,7 @@ export function LoginPage() {
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (!loginId.trim() || !password) {
-      setErr('社員ID（またはメール）とパスワードを入力してください');
+      setErr(tr('社員ID（またはメール）とパスワードを入力してください'));
       return;
     }
     setBusy(true);
@@ -144,10 +149,10 @@ export function LoginPage() {
     try {
       const u = await login({ login: loginId, password, remember });
       signedIn(u);
-      toast.show(`${u.name} さん、おかえりなさい`, { tone: 'success' });
+      toast.show(tr('{name} さん、おかえりなさい', { name: td(u.name) }), { tone: 'success' });
       location.hash = '#/';
     } catch (e2) {
-      setErr(e2 instanceof ApiError ? e2.message : 'ログインできませんでした');
+      setErr(e2 instanceof ApiError ? e2.message : tr('ログインできませんでした'));
       setBusy(false);
     }
   };
@@ -155,37 +160,37 @@ export function LoginPage() {
   return (
     <Card width={440}>
       <Brand />
-      <Heading title="ログイン" sub="社員IDとパスワードを入力してください" className="anim-rise mb-[18px] mt-[18px]" />
+      <Heading title={tr('ログイン')} sub={tr('社員IDとパスワードを入力してください')} className="anim-rise mb-[18px] mt-[18px]" />
       <form onSubmit={submit} noValidate>
         <ErrorBox msg={err} />
         <div className="space-y-[18px]">
-          <Field label="社員ID または メールアドレス">
-            <input className={inputCls(!!err)} value={loginId} onChange={(e) => setLoginId(e.target.value)} placeholder="例）tanaka@japan-service.co.jp" autoComplete="username" autoFocus />
+          <Field label={tr('社員ID または メールアドレス')}>
+            <input className={inputCls(!!err)} value={loginId} onChange={(e) => setLoginId(e.target.value)} placeholder={tr('例）tanaka@japan-service.co.jp')} autoComplete="username" autoFocus />
           </Field>
-          <Field label="パスワード">
-            <PasswordInput value={password} onChange={setPassword} placeholder="8文字以上" bad={!!err} autoComplete="current-password" />
+          <Field label={tr('パスワード')}>
+            <PasswordInput value={password} onChange={setPassword} placeholder={tr('8文字以上')} bad={!!err} autoComplete="current-password" />
           </Field>
         </div>
         <div className="mb-[18px] mt-[18px] flex items-center justify-between gap-3 text-[13px]">
           <label className="flex cursor-pointer items-center gap-2 text-[#44544D]">
             <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="h-4 w-4 cursor-pointer accent-brand" />
-            ログイン状態を保持する
+            {tr('ログイン状態を保持する')}
           </label>
-          <button type="button" className="text-brand-2 hover:underline" onClick={() => toast.show('パスワードを忘れたときは、管理者に連絡してください')}>
-            パスワードをお忘れですか？
+          <button type="button" className="text-brand-2 hover:underline" onClick={() => toast.show(tr('パスワードを忘れたときは、管理者に連絡してください'))}>
+            {tr('パスワードをお忘れですか？')}
           </button>
         </div>
-        <SubmitButton busy={busy}>ログイン</SubmitButton>
+        <SubmitButton busy={busy}>{tr('ログイン')}</SubmitButton>
       </form>
       <p className="mt-[18px] text-center text-[13px] text-[#6B7B74]">
-        アカウントをお持ちでない方は
+        {tr('アカウントをお持ちでない方は')}
         <a href="#/register" className="ml-1.5 font-bold text-brand-2 hover:underline">
-          社員登録
+          {tr('社員登録')}
         </a>
       </p>
       {DEMO_MODE && (
         <div className="mt-5 rounded-md border border-dashed border-gold/70 bg-gold-50 px-3 py-2.5 text-xs text-[#7A5D10]">
-          <b>デモ用アカウント</b>：JSC-0001（または tamaki@example.com）／ demo1234
+          <b>{tr('デモ用アカウント')}</b>：JSC-0001（{tr('または')} tamaki@example.com）／ demo1234
           <button
             type="button"
             className="ml-2 rounded border border-gold/60 bg-white px-2 py-0.5 font-bold hover:bg-gold-50"
@@ -195,7 +200,7 @@ export function LoginPage() {
               setErr('');
             }}
           >
-            入れる
+            {tr('入れる')}
           </button>
         </div>
       )}
@@ -210,14 +215,15 @@ const EMPTY: Form = { last_name: '', first_name: '', last_name_kana: '', first_n
 
 function validate(f: Form): Partial<Record<keyof Form, string>> {
   const e: Partial<Record<keyof Form, string>> = {};
-  if (!f.last_name.trim()) e.last_name = '姓を入力してください';
-  if (!f.first_name.trim()) e.first_name = '名を入力してください';
-  const kana = /^[ァ-ヶー\s]+$/;
-  if (!kana.test(f.last_name_kana.trim())) e.last_name_kana = 'カタカナで入力してください';
-  if (!kana.test(f.first_name_kana.trim())) e.first_name_kana = 'カタカナで入力してください';
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim())) e.email = 'メールアドレスの形が正しくありません';
-  if (f.password.length < 8) e.password = '8文字以上にしてください';
-  if (f.password2 !== f.password) e.password2 = 'パスワードが一致しません';
+  if (!f.last_name.trim()) e.last_name = tr('姓を入力してください');
+  if (!f.first_name.trim()) e.first_name = tr('名を入力してください');
+  // 日本語以外の画面では、ローマ字でも登録できるようにする
+    const kana = getLang() === 'ja' ? /^[ァ-ヶー\s]+$/ : /^[ァ-ヶーA-Za-z\s'-]+$/;
+  if (!kana.test(f.last_name_kana.trim())) e.last_name_kana = tr('カタカナで入力してください');
+  if (!kana.test(f.first_name_kana.trim())) e.first_name_kana = tr('カタカナで入力してください');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim())) e.email = tr('メールアドレスの形が正しくありません');
+  if (f.password.length < 8) e.password = tr('8文字以上にしてください');
+  if (f.password2 !== f.password) e.password2 = tr('パスワードが一致しません');
   return e;
 }
 
@@ -261,10 +267,10 @@ export function RegisterPage() {
       const { password2: _p2, ...req } = f;
       const u = await register(req);
       signedIn(u);
-      toast.show(`登録しました。あなたの社員IDは ${u.employee_code} です`, { tone: 'success', ms: 6000 });
+      toast.show(tr('登録しました。あなたの社員IDは {code} です', { code: u.employee_code ?? '' }), { tone: 'success', ms: 6000 });
       location.hash = '#/';
     } catch (e2) {
-      setErr(e2 instanceof ApiError ? e2.message : '登録できませんでした');
+      setErr(e2 instanceof ApiError ? e2.message : tr('登録できませんでした'));
       setBusy(false);
     }
   };
@@ -285,49 +291,49 @@ export function RegisterPage() {
       <Brand />
       <div className="relative mb-[18px] mt-[18px] h-[66px]">
         {phase !== 'register' && (
-          <Heading title="ようこそ" sub="旅程管理システムへ" className={`absolute inset-x-0 top-0 ${phase === 'welcome' ? 'anim-rise' : 'anim-fade-out'}`} />
+          <Heading title={tr('ようこそ')} sub={tr('旅程管理システムへ')} className={`absolute inset-x-0 top-0 ${phase === 'welcome' ? 'anim-rise' : 'anim-fade-out'}`} />
         )}
-        {phase === 'register' && <Heading title="社員登録" sub="必要事項を入力して、アカウントを作成します" className="anim-rise absolute inset-x-0 top-0" />}
+        {phase === 'register' && <Heading title={tr('社員登録')} sub={tr('必要事項を入力して、アカウントを作成します')} className="anim-rise absolute inset-x-0 top-0" />}
       </div>
       <form onSubmit={submit} noValidate>
         <ErrorBox msg={err} />
         <div className="space-y-[18px]">
           <div className="grid grid-cols-2 gap-3">
-            <Field label="姓" error={errs.last_name}>
-              {input('last_name', '例）王', { autoComplete: 'family-name' })}
+            <Field label={tr('姓')} error={errs.last_name}>
+              {input('last_name', tr('例）王'), { autoComplete: 'family-name' })}
             </Field>
-            <Field label="名" error={errs.first_name}>
-              {input('first_name', '例）偉', { autoComplete: 'given-name' })}
+            <Field label={tr('名')} error={errs.first_name}>
+              {input('first_name', tr('例）偉'), { autoComplete: 'given-name' })}
             </Field>
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <Field label="セイ" error={errs.last_name_kana}>
-              {input('last_name_kana', '例）ワン')}
+            <Field label={tr('セイ')} error={errs.last_name_kana}>
+              {input('last_name_kana', tr('例）ワン'))}
             </Field>
-            <Field label="メイ" error={errs.first_name_kana}>
-              {input('first_name_kana', '例）ウェイ')}
+            <Field label={tr('メイ')} error={errs.first_name_kana}>
+              {input('first_name_kana', tr('例）ウェイ'))}
             </Field>
           </div>
-          <Field label="メールアドレス" error={errs.email}>
-            {input('email', '例）tanaka@japan-service.co.jp', { type: 'email', autoComplete: 'email' })}
+          <Field label={tr('メールアドレス')} error={errs.email}>
+            {input('email', tr('例）tanaka@japan-service.co.jp'), { type: 'email', autoComplete: 'email' })}
           </Field>
           <div className="grid grid-cols-2 gap-3">
-            <Field label="パスワード" error={errs.password}>
-              <PasswordInput value={f.password} onChange={set('password')} placeholder="8文字以上" bad={!!errs.password} autoComplete="new-password" />
+            <Field label={tr('パスワード')} error={errs.password}>
+              <PasswordInput value={f.password} onChange={set('password')} placeholder={tr('8文字以上')} bad={!!errs.password} autoComplete="new-password" />
             </Field>
-            <Field label="パスワード（確認）" error={errs.password2}>
-              <PasswordInput value={f.password2} onChange={set('password2')} placeholder="もう一度入力" bad={!!errs.password2} autoComplete="new-password" />
+            <Field label={tr('パスワード（確認）')} error={errs.password2}>
+              <PasswordInput value={f.password2} onChange={set('password2')} placeholder={tr('もう一度入力')} bad={!!errs.password2} autoComplete="new-password" />
             </Field>
           </div>
         </div>
         <div className="mt-[18px]">
-          <SubmitButton busy={busy}>登録する</SubmitButton>
+          <SubmitButton busy={busy}>{tr('登録する')}</SubmitButton>
         </div>
       </form>
       <p className="mt-[18px] text-center text-[13px] text-[#6B7B74]">
-        すでにアカウントをお持ちの方は
+        {tr('すでにアカウントをお持ちの方は')}
         <a href="#/login" className="ml-1.5 font-bold text-brand-2 hover:underline">
-          ログイン
+          {tr('ログイン')}
         </a>
       </p>
     </Card>

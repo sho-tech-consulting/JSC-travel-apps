@@ -4,7 +4,7 @@ import { createItem, deleteItem, getTrip, reorderItem, updateItem, updateMetadat
 import { saveNightPatch } from '../lib/hotelSync';
 import { AccommodationModal, ACC_STATUS_LABEL } from '../components/AccommodationModal';
 import { addDays, diffDays, duration, km, longDate, md, yen } from '../lib/date';
-import { DAY_COLOR, STATUS_LABEL, STATUS_STYLE, TYPE_COLOR, TYPE_LABEL } from '../lib/labels';
+import { DAY_COLOR, STATUS_LABEL, STATUS_STYLE, TYPE_COLOR, vehicleLabel } from '../lib/labels';
 import { AiPanel } from '../components/AiPanel';
 import { DayAccordion } from '../components/DayAccordion';
 import { IconBed, IconBus, IconDoc, IconMap } from '../components/Icons';
@@ -12,6 +12,7 @@ import { AiMark } from '../components/AiPanel';
 import { RouteMap, type MapKey } from '../components/RouteMap';
 import { useToast } from '../components/Toast';
 import sample from '../../../shared/sample-data.json';
+import { tr, td } from '../lib/i18n';
 
 // 地図画像があるのはサンプルの代表案件だけ
 const MAP_TRIP_ID = (sample as { trips: { id: string }[] }).trips[0].id;
@@ -33,7 +34,7 @@ export function TripDetailPage({ id }: { id: string }) {
     setTrip(null);
     getTrip(id)
       .then(setTrip)
-      .catch(() => setErr('案件が見つかりませんでした'));
+      .catch(() => setErr(tr('案件が見つかりませんでした')));
   }, [id]);
 
   if (err) {
@@ -41,12 +42,12 @@ export function TripDetailPage({ id }: { id: string }) {
       <div className="p-10 text-center">
         <p className="text-[#6B7B74]">{err}</p>
         <a href="#/" className="mt-4 inline-block text-brand-2 underline">
-          案件一覧へ戻る
+          {tr('案件一覧へ戻る')}
         </a>
       </div>
     );
   }
-  if (!trip) return <div className="p-10 text-center text-sm text-[#9AA69F]">読み込み中…</div>;
+  if (!trip) return <div className="p-10 text-center text-sm text-[#9AA69F]">{tr('読み込み中…')}</div>;
 
   const nights = diffDays(trip.start_date, trip.end_date);
   const routes = trip.metadata.routes ?? [];
@@ -77,15 +78,15 @@ export function TripDetailPage({ id }: { id: string }) {
     });
     try {
       await reorderItem(movedId, day, sort_order);
-      toast.show('順番を入れ替えました（時刻は必要に応じて直してください）', { tone: 'success', ms: 3000 });
+      toast.show(tr('順番を入れ替えました（時刻は必要に応じて直してください）'), { tone: 'success', ms: 3000 });
     } catch {
       setTrip({ ...trip, items: prevItems });
-      toast.show('保存できませんでした', { tone: 'error' });
+      toast.show(tr('保存できませんでした'), { tone: 'error' });
     }
   };
 
   const sortItems = (xs: ItineraryItem[]) => [...xs].sort((a, b) => a.day_index - b.day_index || a.sort_order - b.sort_order);
-  const fail = (e: unknown) => toast.show(e instanceof Error ? e.message : '保存できませんでした', { tone: 'error' });
+  const fail = (e: unknown) => toast.show(e instanceof Error ? e.message : tr('保存できませんでした'), { tone: 'error' });
 
   /** 予定の追加：API はその日の最後に入れるので、時刻が前なら時刻順の位置へ1行だけ動かす */
   const onAdd = async (v: ItineraryItemInput) => {
@@ -102,7 +103,7 @@ export function TripDetailPage({ id }: { id: string }) {
       }
     }
     setTrip((t) => (t ? { ...t, items: sortItems([...t.items, item]) } : t));
-    toast.show(`Day${v.day_index + 1} に「${v.title}」を追加しました`, { tone: 'success' });
+    toast.show(tr('Day{n} に「{title}」を追加しました', { n: v.day_index + 1, title: td(v.title) }), { tone: 'success' });
   };
 
   /** 予定の変更：日を移したら、移した先の最後に入れる */
@@ -111,7 +112,7 @@ export function TripDetailPage({ id }: { id: string }) {
     const sort_order = moved ? Math.max(0, ...trip.items.filter((i) => i.day_index === v.day_index).map((i) => i.sort_order)) + 100 : undefined;
     const saved = await updateItem(item.id, { ...v, sort_order });
     setTrip((t) => (t ? { ...t, items: sortItems(t.items.map((i) => (i.id === item.id ? saved : i))) } : t));
-    toast.show(moved ? `Day${v.day_index + 1} に移しました` : '予定を変更しました', { tone: 'success' });
+    toast.show(moved ? tr('Day{n} に移しました', { n: v.day_index + 1 }) : tr('予定を変更しました'), { tone: 'success' });
   };
 
   /** 予定の削除：すぐ消して、6秒間は「元に戻す」で戻せる */
@@ -123,9 +124,9 @@ export function TripDetailPage({ id }: { id: string }) {
       setTrip((t) => (t ? { ...t, items: sortItems([...t.items, item]) } : t));
       return fail(e);
     }
-    toast.show(`「${item.title}」を削除しました`, {
+    toast.show(tr('「{title}」を削除しました', { title: td(item.title) }), {
       action: {
-        label: '元に戻す',
+        label: tr('元に戻す'),
         onClick: async () => {
           try {
             const back = await createItem(trip.id, { day_index: item.day_index, time: item.time, title: item.title, note: item.note, pin_label: item.pin_label });
@@ -150,7 +151,7 @@ export function TripDetailPage({ id }: { id: string }) {
     setTrip((t) => (t ? { ...t, metadata: { ...t.metadata, ...patch } } : t));
     setNightEdit(null);
     const added = !!patch.hotel_orders && patch.hotel_orders.length > (trip.metadata.hotel_orders ?? []).length;
-    toast.show(added ? `${a.night}泊目を保存し、「${a.hotel_name}」をホテルへの連絡（未連絡）に追加しました` : `${a.night}泊目を保存しました`, { tone: 'success', ms: 3200 });
+    toast.show(added ? tr('{n}泊目を保存し、「{hotel}」をホテルへの連絡（未連絡）に追加しました', { n: a.night, hotel: td(a.hotel_name) }) : tr('{n}泊目を保存しました', { n: a.night }), { tone: 'success', ms: 3200 });
   };
 
   const arrangedNights = acc.filter((a) => a.night <= nights && a.status === 'arranged').length;
@@ -158,7 +159,7 @@ export function TripDetailPage({ id }: { id: string }) {
   const outsideNights = acc.filter((a) => a.night > nights && a.status !== 'cancelled');
 
   const dayKeys: { key: MapKey; label: string }[] = [
-    { key: 'all', label: '全行程' },
+    { key: 'all', label: tr('全行程') },
     ...routes.map((r) => ({ key: `d${r.day_index + 1}` as MapKey, label: `Day${r.day_index + 1}` })),
   ];
   const currentRoute =
@@ -170,26 +171,26 @@ export function TripDetailPage({ id }: { id: string }) {
     <div className="mx-auto max-w-[1600px] p-4 md:p-6">
       <nav className="mb-3 text-sm text-[#6B7B74]">
         <a href="#/" className="hover:text-brand hover:underline">
-          案件一覧
+          {tr('案件一覧')}
         </a>
         <span className="mx-2">›</span>
-        <span className="text-[#2B3A34]">{trip.title}</span>
+        <span className="text-[#2B3A34]">{td(trip.title)}</span>
       </nav>
       {/* 見出し */}
       <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-brand">{trip.title}</h1>
+          <h1 className="text-xl font-bold tracking-tight text-brand">{td(trip.title)}</h1>
           <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-[#44544D]">
             <span className="flex items-center gap-1.5">
               <span className={`h-2 w-2 rounded-full ${st.dot}`} />
               {STATUS_LABEL[trip.status]}
             </span>
             <span>
-              {md(trip.start_date)}〜{md(trip.end_date)}（{nights > 0 ? `${nights}泊${nights + 1}日` : '日帰り'}）
+              {md(trip.start_date)}〜{md(trip.end_date)}（{nights > 0 ? tr('{n}泊{d}日', { n: nights, d: nights + 1 }) : tr('日帰り')}）
             </span>
-            <span>{trip.pax}名</span>
-            <span>{trip.vehicle ? `${TYPE_LABEL[trip.vehicle.vehicle_type]} ${trip.vehicle.name}（${trip.vehicle.capacity}席）` : '車両 未定'}</span>
-            {trip.language && <span>{trip.language}</span>}
+            <span>{tr('{n}名', { n: trip.pax })}</span>
+            <span>{trip.vehicle ? vehicleLabel(trip.vehicle) : tr('車両 未定')}</span>
+            {trip.language && <span>{td(trip.language)}</span>}
           </p>
         </div>
         <button
@@ -198,7 +199,7 @@ export function TripDetailPage({ id }: { id: string }) {
         >
           <AiMark />
           <span className="flex flex-col items-start leading-tight">
-            <span>AI に相談</span>
+            <span>{tr('AI に相談')}</span>
             <span className="text-[10px] font-medium text-white/55">DeepSeek</span>
           </span>
         </button>
@@ -216,7 +217,7 @@ export function TripDetailPage({ id }: { id: string }) {
             className={`-mb-px border-b-[3px] px-5 py-2.5 text-sm ${tab === t.key ? 'border-gold font-bold text-brand' : 'border-transparent text-[#6B7B74] hover:text-brand'}`}
             onClick={() => setTab(t.key)}
           >
-            {t.label}
+            {tr(t.label)}
           </button>
         ))}
       </div>
@@ -238,7 +239,7 @@ export function TripDetailPage({ id }: { id: string }) {
                       setOpenDay(d.key === 'all' ? null : Number(d.key.slice(1)) - 1);
                     }}
                   >
-                    {d.label}
+                    {tr(d.label)}
                   </button>
                 ))}
               {hasMap && currentRoute && (
@@ -254,29 +255,29 @@ export function TripDetailPage({ id }: { id: string }) {
                 <div className="grid h-full place-items-center bg-[#EAF4FB] p-8 text-center">
                   <div>
                     <IconMap size={40} className="mx-auto text-[#8FB8D8]" />
-                    <p className="mt-3 font-bold text-[#3D6E94]">ルート地図はここに表示されます</p>
+                    <p className="mt-3 font-bold text-[#3D6E94]">{tr('ルート地図はここに表示されます')}</p>
                     <p className="mt-1 text-sm text-[#6B8BA6]">
-                      デモ版では「上海晴空旅行社 沖縄周遊」だけ地図を用意しています。
+                      {tr('デモ版では「上海晴空旅行社 沖縄周遊」だけ地図を用意しています。')}
                       <br />
-                      本番では ESRI社の ArcGIS につなぎます。
+                      {tr('本番では ESRI社の ArcGIS につなぎます。')}
                     </p>
                     <a href={`#/trips/${MAP_TRIP_ID}`} className="mt-4 inline-block rounded-md bg-white px-4 py-2 text-sm text-brand-2  hover:underline">
-                      地図のある案件を見る
+                      {tr('地図のある案件を見る')}
                     </a>
                   </div>
                 </div>
               )}
             </div>
             <p className="border-t border-[#F3C9C4] bg-[#FDECEA] px-4 py-2.5 text-xs font-bold leading-relaxed text-[#C62828]">
-              注釈：ルート地図は［ESRI社のArcGIS］を用いて、MCPとの接続を前提としたAIエージェントに組み込む予定です
+              {tr('注釈：ルート地図は［ESRI社のArcGIS］を用いて、MCPとの接続を前提としたAIエージェントに組み込む予定です')}
             </p>
           </div>
           <div>
             <div className="mb-3 flex items-center justify-between gap-2">
-              <h2 className="font-bold text-brand">日ごとの旅程</h2>
+              <h2 className="font-bold text-brand">{tr('日ごとの旅程')}</h2>
               {nights > 0 && (
                 <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${missingNights > 0 ? 'bg-[#FBEDE6] text-terra' : 'bg-brand-50 text-brand'}`}>
-                  宿泊 {arrangedNights}/{nights}泊 予約済み{missingNights > 0 ? `・未手配 ${missingNights}泊` : ''}
+                  {tr('宿泊 {a}/{n}泊 予約済み', { a: arrangedNights, n: nights })}{missingNights > 0 ? tr('・未手配 {n}泊', { n: missingNights }) : ''}
                 </span>
               )}
             </div>
@@ -303,20 +304,20 @@ export function TripDetailPage({ id }: { id: string }) {
           <section className="rounded-xl border border-line bg-white p-5 lg:col-span-2">
             <h2 className="mb-3 flex items-center gap-2 font-bold text-brand">
               <IconBed size={20} className="text-gold" />
-              宿泊
+              {tr('宿泊')}
             </h2>
             {nights === 0 ? (
-              <p className="text-sm text-[#9AA69F]">日帰りのため宿泊はありません</p>
+              <p className="text-sm text-[#9AA69F]">{tr('日帰りのため宿泊はありません')}</p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-b border-line text-left text-xs text-[#6B7B74]">
-                      <th className="py-2 pr-3 font-medium">泊</th>
-                      <th className="py-2 pr-3 font-medium">ホテル</th>
-                      <th className="py-2 pr-3 font-medium">部屋</th>
-                      <th className="py-2 pr-3 font-medium">食事</th>
-                      <th className="py-2 pr-3 font-medium">状態</th>
+                      <th className="py-2 pr-3 font-medium">{tr('泊')}</th>
+                      <th className="py-2 pr-3 font-medium">{tr('ホテル')}</th>
+                      <th className="py-2 pr-3 font-medium">{tr('部屋')}</th>
+                      <th className="py-2 pr-3 font-medium">{tr('食事')}</th>
+                      <th className="py-2 pr-3 font-medium">{tr('状態')}</th>
                       <th className="py-2" />
                     </tr>
                   </thead>
@@ -326,17 +327,17 @@ export function TripDetailPage({ id }: { id: string }) {
                       return (
                         <tr key={night} className="border-b border-line/60 last:border-0">
                           <td className="py-3 pr-3 text-[#6B7B74]">
-                            {night}泊目
+                            {tr('{n}泊目', { n: night })}
                             <div className="text-xs text-[#9AA69F]">{md(addDays(trip.start_date, night - 1))}</div>
                           </td>
                           {a ? (
                             <>
                               <td className="py-3 pr-3">
-                                <div className="font-bold text-[#2B3A34]">{a.hotel_name}</div>
-                                <div className="text-xs text-[#9AA69F]">{a.area}</div>
+                                <div className="font-bold text-[#2B3A34]">{td(a.hotel_name)}</div>
+                                <div className="text-xs text-[#9AA69F]">{td(a.area)}</div>
                               </td>
-                              <td className="py-3 pr-3">{a.rooms}</td>
-                              <td className="py-3 pr-3">{a.meals}</td>
+                              <td className="py-3 pr-3">{td(a.rooms)}</td>
+                              <td className="py-3 pr-3">{td(a.meals)}</td>
                               <td className="py-3 pr-3">
                                 <span
                                   className={`rounded-md px-2.5 py-0.5 text-xs font-bold ${
@@ -349,12 +350,12 @@ export function TripDetailPage({ id }: { id: string }) {
                             </>
                           ) : (
                             <td colSpan={4} className="py-3 pr-3">
-                              <span className="rounded-md bg-[#FBEDE6] px-2.5 py-0.5 text-xs font-bold text-terra">未手配</span>
+                              <span className="rounded-md bg-[#FBEDE6] px-2.5 py-0.5 text-xs font-bold text-terra">{tr('未手配')}</span>
                             </td>
                           )}
                           <td className="py-3 text-right">
                             <button className="rounded-md border border-brand-2 px-3 py-1 text-xs font-bold text-brand-2 hover:bg-brand-50" onClick={() => setNightEdit(night)}>
-                              {a ? '変更' : '入力'}
+                              {a ? tr('変更') : tr('入力')}
                             </button>
                           </td>
                         </tr>
@@ -364,28 +365,28 @@ export function TripDetailPage({ id }: { id: string }) {
                 </table>
                 {outsideNights.length > 0 && (
                   <p className="mt-3 rounded-md bg-[#FBEDE6] px-3 py-2 text-xs text-terra">
-                    日程を短くしたため、{outsideNights.map((a) => `${a.night}泊目（${a.hotel_name}）`).join('、')} が旅行期間の外に残っています。ホテルへの取消連絡を忘れないでください。
+                    {tr('日程を短くしたため、{list} が旅行期間の外に残っています。ホテルへの取消連絡を忘れないでください。', { list: outsideNights.map((a) => `${tr('{n}泊目', { n: a.night })}（${td(a.hotel_name)}）`).join(', ') })}
                   </p>
                 )}
                 <a href="#/hotels" className="mt-3 inline-block text-xs text-brand-2 hover:underline">
-                  ホテルへの連絡状況は「宿泊手配」で確認 ›
+                  {tr('ホテルへの連絡状況は「宿泊手配」で確認 ›')}
                 </a>
               </div>
             )}
             <h2 className="mb-3 mt-6 flex items-center gap-2 font-bold text-brand">
               <IconBus size={20} className="text-gold" />
-              車両
+              {tr('車両')}
             </h2>
             {disp ? (
               <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
                 {[
-                  ['車両', trip.vehicle ? `${TYPE_LABEL[trip.vehicle.vehicle_type]} ${trip.vehicle.name}（${trip.vehicle.capacity}席）` : '未割当'],
+                  ['車両', trip.vehicle ? vehicleLabel(trip.vehicle) : tr('未割当')],
                   ['集合', `${longDate(disp.meeting_at.slice(0, 10))} ${disp.meeting_at.slice(11, 16)}`],
-                  ['集合場所', disp.meeting_point],
-                  ['状態', disp.status === 'confirmed' ? '確定' : '未確定'],
+                  ['集合場所', td(disp.meeting_point)],
+                  ['状態', disp.status === 'confirmed' ? tr('確定') : tr('未確定')],
                 ].map(([k, v]) => (
                   <div key={k} className="rounded-lg bg-sand px-4 py-3">
-                    <dt className="text-xs text-[#6B7B74]">{k}</dt>
+                    <dt className="text-xs text-[#6B7B74]">{tr(k)}</dt>
                     <dd className="mt-0.5 font-medium text-[#2B3A34]">
                       {k === '車両' && trip.vehicle && (
                         <span className="mr-1.5 inline-block h-2.5 w-2.5 rounded-full" style={{ background: TYPE_COLOR[trip.vehicle.vehicle_type] }} />
@@ -397,9 +398,9 @@ export function TripDetailPage({ id }: { id: string }) {
               </dl>
             ) : (
               <p className="text-sm text-[#9AA69F]">
-                配車の手配はまだありません。
+                {tr('配車の手配はまだありません。')}
                 <a href="#/dispatch" className="ml-1 text-brand-2 hover:underline">
-                  配車手配で入力 ›
+                  {tr('配車手配で入力 ›')}
                 </a>
               </p>
             )}
@@ -407,21 +408,21 @@ export function TripDetailPage({ id }: { id: string }) {
           <section className="rounded-xl border border-line bg-white p-5">
             <h2 className="mb-3 flex items-center gap-2 font-bold text-brand">
               <IconDoc size={20} className="text-gold" />
-              見積
+              {tr('見積')}
             </h2>
             {pay ? (
               <>
-                <div className="text-xs text-[#6B7B74]">見積金額（税込）</div>
+                <div className="text-xs text-[#6B7B74]">{tr('見積金額（税込）')}</div>
                 <div className="text-3xl font-bold tabular-nums text-brand">{yen(pay.quoted_amount)}</div>
                 <div className="mt-1 text-xs text-[#6B7B74]">
-                  {trip.pax}名 ・ {nights > 0 ? `${nights}泊${nights + 1}日` : '日帰り'}
+                  {tr('{n}名', { n: trip.pax })} ・ {nights > 0 ? tr('{n}泊{d}日', { n: nights, d: nights + 1 }) : tr('日帰り')}
                 </div>
                 <a href="#/docs" className="mt-5 block w-full rounded-md border border-brand-2 py-2 text-center text-sm font-bold text-brand-2 hover:bg-brand-50">
-                  見積書を開く
+                  {tr('見積書を開く')}
                 </a>
               </>
             ) : (
-              <p className="text-sm text-[#9AA69F]">見積はまだありません</p>
+              <p className="text-sm text-[#9AA69F]">{tr('見積はまだありません')}</p>
             )}
           </section>
         </div>
@@ -429,7 +430,7 @@ export function TripDetailPage({ id }: { id: string }) {
       {ai && <AiPanel tripId={trip.id} onClose={() => setAi(false)} />}
       {nightEdit !== null && (
         <AccommodationModal
-          tripTitle={trip.title}
+          tripTitle={td(trip.title)}
           pax={trip.pax}
           date={addDays(trip.start_date, nightEdit - 1)}
           night={nightEdit}
