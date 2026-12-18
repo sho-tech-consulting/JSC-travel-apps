@@ -14,8 +14,10 @@ import type {
 } from '../../../shared/types';
 import sample from '../../../shared/sample-data.json';
 
-const API_BASE: string = (import.meta.env.VITE_API_BASE as string | undefined) ?? '';
-export const DEMO_MODE = API_BASE === '';
+// "/" のときは同じドメインの /api を呼ぶ（Pages Functions が Workers へ中継する。Safari でもログインの Cookie が使える）
+const RAW_API_BASE: string = (import.meta.env.VITE_API_BASE as string | undefined) ?? '';
+export const DEMO_MODE = RAW_API_BASE === '';
+export const API_BASE: string = RAW_API_BASE === '/' ? '' : RAW_API_BASE.replace(/\/$/, '');
 
 export class ApiError extends Error {
   status: number;

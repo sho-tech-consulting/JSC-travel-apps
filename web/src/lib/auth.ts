@@ -1,9 +1,8 @@
 // 社員登録・ログイン
 // API があるときは Workers（Cookie でログイン状態を持つ）、デモ版ではこのブラウザの中だけで動かす
 import type { LoginRequest, PublicUser, RegisterRequest } from '../../../shared/types';
-import { ApiError, DEMO_MODE } from './api';
+import { API_BASE, ApiError, DEMO_MODE } from './api';
 
-const API_BASE: string = (import.meta.env.VITE_API_BASE as string | undefined) ?? '';
 
 async function http<T>(path: string, body?: unknown): Promise<T> {
   const res = await fetch(`${API_BASE}${path}`, {

@@ -60,7 +60,9 @@ npm run deploy
 手配・書類の更新は `PATCH /api/trips/:id/metadata`（渡した項目だけを json_set で1行更新）。
 書類の「確認」は作成者以外でないと API が受け付けない。
 
-その後、`web` を `VITE_API_BASE=https://<workerのURL> npm run build` でビルドすると、API につながる。
+その後、`web` を `npm run build` でビルドすると、API につながる（`web/.env.production` の `VITE_API_BASE=/`）。
+画面からは同じドメインの `/api/*` を呼び、`web/functions/api/[[path]].ts`（Pages Functions）が Workers へ中継する。
+画面と API が同じドメインになるので、iPhone の Safari でもログインできる。中継先は Pages の環境変数 `API_ORIGIN` で変えられる。
 API キーは Workers の中だけで使い、画面側には置かない。
 
 ## フォルダ
