@@ -181,3 +181,64 @@ export const IconPdf = (p: P) => (
     <text x="12" y="18.5" textAnchor="middle" fontSize="6.2" fontWeight="700" fill="#fff" fontFamily="sans-serif">PDF</text>
   </svg>
 );
+
+/* ---------- 左メニュー用の線画アイコン（単色・線の太さをそろえる） ---------- */
+
+const line = ({ size = 20, ...rest }: P) => ({
+  width: size,
+  height: size,
+  viewBox: '0 0 24 24',
+  fill: 'none',
+  stroke: 'currentColor',
+  strokeWidth: 1.75,
+  strokeLinecap: 'round' as const,
+  strokeLinejoin: 'round' as const,
+  'aria-hidden': true,
+  ...rest,
+});
+
+/** ダッシュボード（メーター） */
+export const NavDashboard = (p: P) => (
+  <svg {...line(p)}>
+    <path d="M3.5 15.5a8.5 8.5 0 1 1 17 0" />
+    <path d="M12 15.5l4-5" />
+    <circle cx="12" cy="15.5" r="1.4" />
+    <path d="M3.5 19.5h17" />
+  </svg>
+);
+/** 案件一覧（飛行機） */
+export const NavPlane = (p: P) => (
+  <svg {...line(p)}>
+    <path d="M10.2 13.8L3.5 11.6l1.6-1.6 7.4.9 4.3-4.3a1.9 1.9 0 0 1 2.7 2.7l-4.3 4.3.9 7.4-1.6 1.6-2.2-6.7-3 3 .3 2.4-1.2 1.2-1.4-3.1-3.1-1.4 1.2-1.2 2.4.3z" />
+  </svg>
+);
+/** 宿泊手配（ベッド） */
+export const NavBed = (p: P) => (
+  <svg {...line(p)}>
+    <path d="M3 6v13M3 15h18v4M21 15v-3a3 3 0 0 0-3-3h-7v6" />
+    <circle cx="7" cy="11" r="2" />
+  </svg>
+);
+/** 配車手配（バス） */
+export const NavBus = (p: P) => (
+  <svg {...line(p)}>
+    <rect x="4" y="3.5" width="16" height="14" rx="3" />
+    <path d="M4 11h16M8 21v-3.5M16 21v-3.5" />
+    <path d="M8 14.5h.01M16 14.5h.01" strokeWidth={2.6} />
+  </svg>
+);
+/** 書類（ファイル） */
+export const NavDoc = (p: P) => (
+  <svg {...line(p)}>
+    <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
+    <path d="M14 3v5h5M9 13h6M9 17h4" />
+  </svg>
+);
+/** 顧客一覧（人物） */
+export const NavUsers = (p: P) => (
+  <svg {...line(p)}>
+    <circle cx="9" cy="8" r="3.5" />
+    <path d="M2.5 20a6.5 6.5 0 0 1 13 0" />
+    <path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.2A6.5 6.5 0 0 1 21.5 20" />
+  </svg>
+);

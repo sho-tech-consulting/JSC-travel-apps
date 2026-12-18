@@ -1,35 +1,35 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
-  IconBed,
   IconBell,
-  IconBus,
-  IconCalendar,
   IconChevronDown,
   IconClose,
   IconDashboard,
-  IconDoc,
   IconFolder,
   IconLogout,
   IconMenu,
   IconSearch,
   IconToggle,
   IconUser,
-  IconUsers,
+  NavBed,
+  NavBus,
+  NavDashboard,
+  NavDoc,
+  NavPlane,
+  NavUsers,
 } from './Icons';
 import { useToast } from './Toast';
 import { DEMO_MODE, resetDemo } from '../lib/api';
-import { PAGE_COLOR } from '../lib/labels';
 import { useAuth } from './Auth';
 
 export type NavKey = 'dashboard' | 'trips' | 'hotels' | 'dispatch' | 'docs' | 'customers';
 
-const NAV: { key: NavKey; label: string; icon: (p: { size?: number }) => ReactNode }[] = [
-  { key: 'dashboard', label: 'ダッシュボード', icon: IconDashboard },
-  { key: 'trips', label: '案件一覧', icon: IconCalendar },
-  { key: 'hotels', label: '宿泊手配', icon: IconBed },
-  { key: 'dispatch', label: '配車手配', icon: IconBus },
-  { key: 'docs', label: '書類', icon: IconDoc },
-  { key: 'customers', label: '顧客一覧', icon: IconUsers },
+const NAV: { key: NavKey; label: string; group: string; icon: (p: { size?: number }) => ReactNode }[] = [
+  { key: 'dashboard', label: 'ダッシュボード', group: '概要', icon: NavDashboard },
+  { key: 'trips', label: '案件一覧', group: '手配', icon: NavPlane },
+  { key: 'hotels', label: '宿泊手配', group: '手配', icon: NavBed },
+  { key: 'dispatch', label: '配車手配', group: '手配', icon: NavBus },
+  { key: 'docs', label: '書類', group: '管理', icon: NavDoc },
+  { key: 'customers', label: '顧客一覧', group: '管理', icon: NavUsers },
 ];
 
 /** 外側クリックで閉じるための小さなフック */
@@ -204,20 +204,25 @@ function Sidebar({ active, open, onClose }: { active: NavKey; open: boolean; onC
         <button className="absolute right-3 top-3 p-1 text-white/70 md:hidden" onClick={onClose} aria-label="閉じる">
           <IconClose size={18} />
         </button>
-        <ul className="flex flex-col gap-0.5 pl-2.5">
-          {NAV.map(({ key, label, icon: I }) => {
+        <ul className="flex flex-col pl-2.5">
+          {NAV.map(({ key, label, group, icon: I }, i) => {
             const on = key === active;
+            const firstOfGroup = i === 0 || NAV[i - 1].group !== group;
             return (
               <li key={key} className={`relative ${on ? 'tab-notch-top tab-notch-bottom' : ''}`}>
+                {firstOfGroup && (
+                  <p className={`px-3 pb-1.5 text-[10.5px] font-semibold tracking-[0.18em] text-white/40 ${i === 0 ? 'pt-1' : 'pt-5'}`}>{group}</p>
+                )}
                 <a
                   href={key === 'trips' ? '#/' : `#/${key}`}
                   onClick={onClose}
-                  className={`flex items-center gap-3 rounded-l-lg px-3 py-2 text-[14px] transition-colors ${
-                    on ? 'bg-ivory font-bold text-brand' : 'text-white/80 hover:bg-white/8 hover:text-white'
+                  aria-current={on ? 'page' : undefined}
+                  className={`group flex h-10 items-center gap-3 rounded-l-lg px-3 text-[14px] transition-colors ${
+                    on ? 'bg-ivory font-bold text-brand' : 'text-white/75 hover:bg-white/8 hover:text-white'
                   }`}
                 >
-                  <span className="grid h-7 w-7 place-items-center rounded-md" style={{ background: PAGE_COLOR[key].bg, color: PAGE_COLOR[key].fg }}>
-                    <I size={16} />
+                  <span className={`grid h-5 w-5 shrink-0 place-items-center ${on ? 'text-brand' : 'text-white/60 group-hover:text-white'}`}>
+                    <I size={19} />
                   </span>
                   {label}
                 </a>
