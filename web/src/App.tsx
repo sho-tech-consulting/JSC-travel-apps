@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Shell, type NavKey } from './components/Shell';
-import { ToastProvider, useToast } from './components/Toast';
+import { ToastProvider } from './components/Toast';
 import { TripDetailPage } from './pages/TripDetailPage';
 import { TripListPage } from './pages/TripListPage';
 import { HotelsPage } from './pages/HotelsPage';
@@ -19,25 +19,6 @@ function useHash(): string {
     return () => window.removeEventListener('hashchange', f);
   }, []);
   return h;
-}
-
-const SOON_TITLE: Record<string, string> = {
-  dashboard: 'ダッシュボード',
-};
-
-function SoonPage({ name }: { name: string }) {
-  const toast = useToast();
-  return (
-    <div className="grid h-full place-items-center p-10">
-      <div className="max-w-md rounded-xl border border-line bg-white p-8 text-center">
-        <h1 className="text-xl font-bold text-brand">{SOON_TITLE[name] ?? name}</h1>
-        <p className="mt-2 text-sm text-[#6B7B74]">サンプルのため、この画面は準備中です。</p>
-        <a href="#/" className="mt-5 inline-block rounded-md bg-brand px-5 py-2 text-sm font-bold text-white" onClick={() => toast.show('案件一覧に戻りました')}>
-          案件一覧へ
-        </a>
-      </div>
-    </div>
-  );
 }
 
 function Router() {
@@ -76,9 +57,8 @@ function Router() {
     active = 'customers';
     page = <CustomersPage />;
   } else {
-    const key = p.slice(1);
-    active = (key in SOON_TITLE ? key : 'trips') as NavKey;
-    page = <SoonPage name={key} />;
+    // ない画面（前のダッシュボードなど）は案件一覧を出す
+    page = <TripListPage query={q} />;
   }
   return <Shell active={active}>{page}</Shell>;
 }

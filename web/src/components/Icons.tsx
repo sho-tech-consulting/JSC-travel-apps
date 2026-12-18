@@ -197,15 +197,6 @@ const line = ({ size = 20, ...rest }: P) => ({
   ...rest,
 });
 
-/** ダッシュボード（メーター） */
-export const NavDashboard = (p: P) => (
-  <svg {...line(p)}>
-    <path d="M3.5 15.5a8.5 8.5 0 1 1 17 0" />
-    <path d="M12 15.5l4-5" />
-    <circle cx="12" cy="15.5" r="1.4" />
-    <path d="M3.5 19.5h17" />
-  </svg>
-);
 /** 案件一覧（飛行機） */
 export const NavPlane = (p: P) => (
   <svg {...line(p)}>

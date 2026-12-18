@@ -258,7 +258,7 @@ export function TripDetailPage({ id }: { id: string }) {
                     <p className="mt-1 text-sm text-[#6B8BA6]">
                       デモ版では「上海晴空旅行社 沖縄周遊」だけ地図を用意しています。
                       <br />
-                      本番では Google マップ等の地図サービスにつなぎます（有料の場合あり）。
+                      本番では ESRI社の ArcGIS につなぎます。
                     </p>
                     <a href={`#/trips/${MAP_TRIP_ID}`} className="mt-4 inline-block rounded-md bg-white px-4 py-2 text-sm text-brand-2  hover:underline">
                       地図のある案件を見る
@@ -267,6 +267,9 @@ export function TripDetailPage({ id }: { id: string }) {
                 </div>
               )}
             </div>
+            <p className="border-t border-line bg-sand px-4 py-2.5 text-xs leading-relaxed text-[#6B7B74]">
+              注釈：ルート地図は［ESRI社のArcGIS］を用いて、MCPとの接続を前提としたAIエージェントに組み込む予定です
+            </p>
           </div>
           <div>
             <div className="mb-3 flex items-center justify-between gap-2">

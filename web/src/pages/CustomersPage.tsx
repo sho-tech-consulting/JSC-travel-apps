@@ -73,6 +73,7 @@ export function CustomersPage() {
   return (
     <div className="mx-auto max-w-[1400px] p-4 md:p-6">
       <PageHeader title="顧客一覧" lead="顧客名を選ぶと、案件の履歴が出ます。" icon={<IconUsers size={24} />} color={PAGE_COLOR.customers} />
+      <p className="mb-4 rounded-md border border-line bg-sand px-4 py-2.5 text-xs text-[#6B7B74]">顧客一覧は、将来的に追加が可能です</p>
 
 
       <div className="mb-3 flex flex-wrap items-center gap-2">

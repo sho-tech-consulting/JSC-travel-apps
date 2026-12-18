@@ -5,7 +5,6 @@ export const TYPE_COLOR: Record<VehicleType, string> = { large: '#2F6B57', mediu
 
 /** 画面ごとのテーマ色（メニューのアイコン・見出しのアイコンに使う） */
 export const PAGE_COLOR = {
-  dashboard: { bg: '#D49A16', fg: '#FFFFFF' },
   trips: { bg: '#2F7BC4', fg: '#FFFFFF' },
   hotels: { bg: '#D9643A', fg: '#FFFFFF' },
   dispatch: { bg: '#2F9E6B', fg: '#FFFFFF' },

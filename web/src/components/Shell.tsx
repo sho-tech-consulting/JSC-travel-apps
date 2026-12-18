@@ -12,7 +12,6 @@ import {
   IconUser,
   NavBed,
   NavBus,
-  NavDashboard,
   NavDoc,
   NavPlane,
   NavUsers,
@@ -21,10 +20,9 @@ import { useToast } from './Toast';
 import { DEMO_MODE, resetDemo } from '../lib/api';
 import { useAuth } from './Auth';
 
-export type NavKey = 'dashboard' | 'trips' | 'hotels' | 'dispatch' | 'docs' | 'customers';
+export type NavKey = 'trips' | 'hotels' | 'dispatch' | 'docs' | 'customers';
 
 const NAV: { key: NavKey; label: string; group: string; icon: (p: { size?: number }) => ReactNode }[] = [
-  { key: 'dashboard', label: 'ダッシュボード', group: '概要', icon: NavDashboard },
   { key: 'trips', label: '案件一覧', group: '手配', icon: NavPlane },
   { key: 'hotels', label: '宿泊手配', group: '手配', icon: NavBed },
   { key: 'dispatch', label: '配車手配', group: '手配', icon: NavBus },
