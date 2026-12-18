@@ -1,0 +1,21 @@
+{
+  // 旅結び API（Cloudflare Workers）
+  "name": "tabi-musubi-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "tabi-musubi",
+      // `npx wrangler d1 create tabi-musubi` の結果の database_id に置き換える
+      "database_id": "b4139e6a-fa0f-4cb4-b4d9-2d1877970c0f",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "vars": {
+    // フロント（Cloudflare Pages）の URL。カンマ区切りで複数指定できる
+    "ALLOWED_ORIGIN": "https://jsc-travel-apps.pages.dev,http://localhost:5173"
+  }
+  // DEEPSEEK_API_KEY は `npx wrangler secret put DEEPSEEK_API_KEY` で登録する（ファイルに書かない）
+}

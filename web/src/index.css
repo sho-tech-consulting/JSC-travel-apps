@@ -1,0 +1,136 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "M PLUS 2", "Hiragino Sans", "Noto Sans JP", "Yu Gothic", system-ui, sans-serif;
+  --color-brand: #1f4237;
+  --color-brand-2: #2f6b57;
+  --color-brand-50: #eef5f1;
+  --color-brand-100: #dcebe3;
+  --color-gold: #d4a52c;
+  --color-gold-50: #fbf3de;
+  --color-ivory: #f3f2ed;
+  --color-sand: #f7f5ef;
+  --color-line: #dcd7cb;
+  --color-terra: #c8754a;
+  --color-teal: #2e7d8c;
+  --color-amber: #b8892a;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--color-ivory);
+  color: #1f2937;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* タブ型サイドバーの「くり抜き」角（選択中タブの上下） */
+.tab-notch-top::before,
+.tab-notch-bottom::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  width: 12px;
+  height: 12px;
+  pointer-events: none;
+}
+.tab-notch-top::before {
+  top: -12px;
+  background: radial-gradient(circle at 0 0, transparent 11.5px, var(--color-ivory) 12px);
+}
+.tab-notch-bottom::after {
+  bottom: -12px;
+  background: radial-gradient(circle at 0 100%, transparent 11.5px, var(--color-ivory) 12px);
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.animate-fade-in {
+  animation: fade-in 0.15s ease-out;
+}
+
+@keyframes slide-in {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+.animate-slide-in {
+  animation: slide-in 0.2s ease-out;
+}
+
+/* 書類の印刷：#doc-output だけを紙に出す */
+#doc-output {
+  position: fixed;
+  left: -10000px;
+  top: 0;
+  width: 794px;
+  background: #fff;
+}
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+  body * {
+    visibility: hidden !important;
+  }
+  #doc-output,
+  #doc-output * {
+    visibility: visible !important;
+  }
+  #doc-output {
+    position: absolute;
+    left: 0;
+    width: 100%;
+  }
+}
+
+/* ログイン・社員登録の見出しの動き */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes fade-out {
+  to {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+.anim-rise {
+  animation: rise 0.5s ease-out both;
+}
+.anim-fade-out {
+  animation: fade-out 0.35s ease-in both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .anim-rise,
+  .anim-fade-out,
+  .animate-fade-in,
+  .animate-slide-in {
+    animation: none !important;
+  }
+}
