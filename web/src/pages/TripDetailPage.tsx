@@ -267,7 +267,7 @@ export function TripDetailPage({ id }: { id: string }) {
                 </div>
               )}
             </div>
-            <p className="border-t border-line bg-sand px-4 py-2.5 text-xs leading-relaxed text-[#6B7B74]">
+            <p className="border-t border-[#F3C9C4] bg-[#FDECEA] px-4 py-2.5 text-xs font-bold leading-relaxed text-[#C62828]">
               注釈：ルート地図は［ESRI社のArcGIS］を用いて、MCPとの接続を前提としたAIエージェントに組み込む予定です
             </p>
           </div>
