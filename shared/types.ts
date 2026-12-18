@@ -226,6 +226,20 @@ export interface MoveTripRequest {
   vehicle_id: string | null;
 }
 
+/** 旅程の予定を追加・変更するときの中身 */
+export interface ItineraryItemInput {
+  day_index: number; // 0 = Day1
+  time: string; // 'HH:MM'
+  title: string;
+  note: string | null;
+  pin_label: string | null; // '1' '2' など地図の番号、'空'（空港）、'宿'（宿泊）。null は地図に出さない
+}
+
+/** 予定の変更。日を移したときは sort_order（移した先の最後＋100）も送る */
+export interface UpdateItemRequest extends ItineraryItemInput {
+  sort_order?: number;
+}
+
 export interface ReorderItemRequest {
   day_index: number;
   sort_order: number;

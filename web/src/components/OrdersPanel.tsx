@@ -1,7 +1,8 @@
 // バス会社・ホテルへの手配（連絡）の一覧と追加・変更
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { ContactStatus, TripWithMeta, VendorOrder } from '../../../shared/types';
+import type { ContactStatus, TripWithMeta, UpdateMetadataRequest, VendorOrder } from '../../../shared/types';
 import { getTripsWithMeta, updateMetadata } from '../lib/api';
+import { accommodationsFromOrders } from '../lib/hotelSync';
 import { md } from '../lib/date';
 import { useToast } from './Toast';
 import { Empty, Modal, Segments, TripLink, btnGhost, btnPrimary, inputCls, labelCls, monthRange } from './ui';
@@ -56,7 +57,13 @@ export function OrdersPanel({
 
   /** 案件の一覧（配列）を丸ごと保存する */
   const saveList = async (trip: TripWithMeta, list: VendorOrder[]) => {
-    await updateMetadata(trip.id, { [field]: list });
+    const patch: UpdateMetadataRequest = { [field]: list };
+    // ホテルへの連絡を「確定済み」にしたら、そのホテルの宿泊も予約済みにそろえる
+    if (field === 'hotel_orders') {
+      const acc = accommodationsFromOrders(trip.metadata.accommodations ?? [], list);
+      if (acc) patch.accommodations = acc;
+    }
+    await updateMetadata(trip.id, patch);
     await onChanged();
   };
 

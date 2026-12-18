@@ -4,11 +4,13 @@
 import type {
   CreateTripRequest,
   ItineraryItem,
+  ItineraryItemInput,
   MoveTripRequest,
   TripDetail,
   TripMetadata,
   TripSummary,
   TripWithMeta,
+  UpdateItemRequest,
   UpdateMetadataRequest,
   Vehicle,
 } from '../../../shared/types';
@@ -197,6 +199,45 @@ export async function reorderItem(id: string, day_index: number, sort_order: num
   if (!it) throw new ApiError('予定が見つかりません', 404);
   it.day_index = day_index;
   it.sort_order = sort_order;
+  saveStore();
+}
+
+/** 予定を追加（その日の最後に入る） */
+export async function createItem(tripId: string, req: ItineraryItemInput): Promise<ItineraryItem> {
+  if (!DEMO_MODE) return http<ItineraryItem>(`/api/trips/${tripId}/items`, { method: 'POST', body: JSON.stringify(req) });
+  await wait(60);
+  const t = store.trips.find((x) => x.id === tripId);
+  const nights = t ? Math.round((Date.parse(t.end_date) - Date.parse(t.start_date)) / 86_400_000) : -1;
+  if (!t || req.day_index > nights) throw new ApiError('案件が見つからないか、旅行期間の外の日です', 404);
+  const last = Math.max(0, ...store.items.filter((i) => i.trip_id === tripId && i.day_index === req.day_index).map((i) => i.sort_order));
+  const item: ItineraryItem = { id: crypto.randomUUID(), ...req, sort_order: last + 100, lat: null, lng: null };
+  store.items.push({ ...item, trip_id: tripId });
+  saveStore();
+  return item;
+}
+
+/** 予定を変更（日を移したときは sort_order も渡す） */
+export async function updateItem(id: string, req: UpdateItemRequest): Promise<ItineraryItem> {
+  if (!DEMO_MODE) return http<ItineraryItem>(`/api/itinerary-items/${id}`, { method: 'PUT', body: JSON.stringify(req) });
+  await wait(60);
+  const it = store.items.find((x) => x.id === id);
+  if (!it) throw new ApiError('予定が見つかりません', 404);
+  Object.assign(it, { ...req, sort_order: req.sort_order ?? it.sort_order });
+  saveStore();
+  const { trip_id: _t, ...rest } = it;
+  return rest;
+}
+
+/** 予定を削除 */
+export async function deleteItem(id: string): Promise<void> {
+  if (!DEMO_MODE) {
+    await http(`/api/itinerary-items/${id}`, { method: 'DELETE' });
+    return;
+  }
+  await wait(60);
+  const i = store.items.findIndex((x) => x.id === id);
+  if (i < 0) throw new ApiError('予定が見つかりません', 404);
+  store.items.splice(i, 1);
   saveStore();
 }
 

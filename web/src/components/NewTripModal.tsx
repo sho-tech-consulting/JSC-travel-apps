@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { CreateTripRequest, TripStatus, TripSummary, Vehicle } from '../../../shared/types';
 import { ApiError, createTrip } from '../lib/api';
-import { addDays } from '../lib/date';
+import { addDays, diffDays } from '../lib/date';
 import { STATUS_LABEL, TYPE_LABEL } from '../lib/labels';
 import { IconClose } from './Icons';
 
@@ -96,11 +96,37 @@ export function NewTripModal({
           </div>
           <div>
             <label className={label}>開始日</label>
-            <input type="date" className={input} value={f.start_date} onChange={(e) => set('start_date', e.target.value)} />
+            <input
+              type="date"
+              className={input}
+              value={f.start_date}
+              onChange={(e) => {
+                // 開始日を動かしても泊数はそのまま（終了日も一緒にずらす）
+                const n = Math.max(0, diffDays(f.start_date, f.end_date));
+                setF((x) => ({ ...x, start_date: e.target.value, end_date: e.target.value ? addDays(e.target.value, n) : x.end_date }));
+              }}
+            />
+          </div>
+          <div>
+            <label className={label}>泊数</label>
+            <div className="flex items-center gap-2">
+              <input
+                type="number"
+                min={0}
+                max={30}
+                aria-label="泊数"
+                className={`${input} w-20`}
+                value={Math.max(0, diffDays(f.start_date, f.end_date))}
+                onChange={(e) => set('end_date', addDays(f.start_date, Math.min(30, Math.max(0, Number(e.target.value) || 0))))}
+              />
+              <span className="whitespace-nowrap text-sm text-[#6B7B74]">
+                {diffDays(f.start_date, f.end_date) > 0 ? `泊 ${diffDays(f.start_date, f.end_date) + 1}日` : '泊（日帰り）'}
+              </span>
+            </div>
           </div>
           <div>
             <label className={label}>終了日</label>
-            <input type="date" className={input} value={f.end_date} onChange={(e) => set('end_date', e.target.value)} />
+            <input type="date" className={input} min={f.start_date} value={f.end_date} onChange={(e) => set('end_date', e.target.value)} />
           </div>
           <div>
             <label className={label}>人数</label>

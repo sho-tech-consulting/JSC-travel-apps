@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
-import type { ItineraryItem, TripDetail } from '../../../shared/types';
-import { getTrip, reorderItem } from '../lib/api';
-import { diffDays, duration, km, longDate, md, yen } from '../lib/date';
+import type { AccommodationArrangement, ItineraryItem, ItineraryItemInput, TripDetail } from '../../../shared/types';
+import { createItem, deleteItem, getTrip, reorderItem, updateItem, updateMetadata } from '../lib/api';
+import { saveNightPatch } from '../lib/hotelSync';
+import { AccommodationModal, ACC_STATUS_LABEL } from '../components/AccommodationModal';
+import { addDays, diffDays, duration, km, longDate, md, yen } from '../lib/date';
 import { DAY_COLOR, STATUS_LABEL, STATUS_STYLE, TYPE_COLOR, TYPE_LABEL } from '../lib/labels';
 import { AiPanel } from '../components/AiPanel';
 import { DayAccordion } from '../components/DayAccordion';
@@ -25,6 +27,7 @@ export function TripDetailPage({ id }: { id: string }) {
   const [mapKey, setMapKey] = useState<MapKey>('d1');
   const [hoverPin, setHoverPin] = useState<string | null>(null);
   const [ai, setAi] = useState(false);
+  const [nightEdit, setNightEdit] = useState<number | null>(null);
 
   useEffect(() => {
     setTrip(null);
@@ -81,6 +84,79 @@ export function TripDetailPage({ id }: { id: string }) {
     }
   };
 
+  const sortItems = (xs: ItineraryItem[]) => [...xs].sort((a, b) => a.day_index - b.day_index || a.sort_order - b.sort_order);
+  const fail = (e: unknown) => toast.show(e instanceof Error ? e.message : '保存できませんでした', { tone: 'error' });
+
+  /** 予定の追加：API はその日の最後に入れるので、時刻が前なら時刻順の位置へ1行だけ動かす */
+  const onAdd = async (v: ItineraryItemInput) => {
+    const created = await createItem(trip.id, v);
+    const day = trip.items.filter((i) => i.day_index === v.day_index);
+    const at = day.findIndex((i) => i.time > v.time);
+    let item = created;
+    if (at >= 0) {
+      const prev = day[at - 1]?.sort_order ?? 0;
+      const sort_order = Math.floor((prev + day[at].sort_order) / 2);
+      if (sort_order > prev) {
+        await reorderItem(created.id, v.day_index, sort_order).catch(() => undefined);
+        item = { ...created, sort_order };
+      }
+    }
+    setTrip((t) => (t ? { ...t, items: sortItems([...t.items, item]) } : t));
+    toast.show(`Day${v.day_index + 1} に「${v.title}」を追加しました`, { tone: 'success' });
+  };
+
+  /** 予定の変更：日を移したら、移した先の最後に入れる */
+  const onUpdate = async (item: ItineraryItem, v: ItineraryItemInput) => {
+    const moved = item.day_index !== v.day_index;
+    const sort_order = moved ? Math.max(0, ...trip.items.filter((i) => i.day_index === v.day_index).map((i) => i.sort_order)) + 100 : undefined;
+    const saved = await updateItem(item.id, { ...v, sort_order });
+    setTrip((t) => (t ? { ...t, items: sortItems(t.items.map((i) => (i.id === item.id ? saved : i))) } : t));
+    toast.show(moved ? `Day${v.day_index + 1} に移しました` : '予定を変更しました', { tone: 'success' });
+  };
+
+  /** 予定の削除：すぐ消して、6秒間は「元に戻す」で戻せる */
+  const onDelete = async (item: ItineraryItem) => {
+    setTrip((t) => (t ? { ...t, items: t.items.filter((i) => i.id !== item.id) } : t));
+    try {
+      await deleteItem(item.id);
+    } catch (e) {
+      setTrip((t) => (t ? { ...t, items: sortItems([...t.items, item]) } : t));
+      return fail(e);
+    }
+    toast.show(`「${item.title}」を削除しました`, {
+      action: {
+        label: '元に戻す',
+        onClick: async () => {
+          try {
+            const back = await createItem(trip.id, { day_index: item.day_index, time: item.time, title: item.title, note: item.note, pin_label: item.pin_label });
+            await reorderItem(back.id, item.day_index, item.sort_order);
+            setTrip((t) => (t ? { ...t, items: sortItems([...t.items, { ...back, sort_order: item.sort_order }]) } : t));
+          } catch (e) {
+            fail(e);
+          }
+        },
+      },
+    });
+  };
+
+  /** 1泊分の宿泊を保存（ホテルへの連絡も自動でそろえる） */
+  const onSaveNight = async (a: AccommodationArrangement) => {
+    const patch = saveNightPatch(trip.metadata, a);
+    try {
+      await updateMetadata(trip.id, patch);
+    } catch (e) {
+      return fail(e);
+    }
+    setTrip((t) => (t ? { ...t, metadata: { ...t.metadata, ...patch } } : t));
+    setNightEdit(null);
+    const added = !!patch.hotel_orders && patch.hotel_orders.length > (trip.metadata.hotel_orders ?? []).length;
+    toast.show(added ? `${a.night}泊目を保存し、「${a.hotel_name}」をホテルへの連絡（未連絡）に追加しました` : `${a.night}泊目を保存しました`, { tone: 'success', ms: 3200 });
+  };
+
+  const arrangedNights = acc.filter((a) => a.night <= nights && a.status === 'arranged').length;
+  const missingNights = Array.from({ length: nights }, (_, n) => n + 1).filter((n) => !acc.some((a) => a.night === n && a.status !== 'cancelled')).length;
+  const outsideNights = acc.filter((a) => a.night > nights && a.status !== 'cancelled');
+
   const dayKeys: { key: MapKey; label: string }[] = [
     { key: 'all', label: '全行程' },
     ...routes.map((r) => ({ key: `d${r.day_index + 1}` as MapKey, label: `Day${r.day_index + 1}` })),
@@ -99,7 +175,6 @@ export function TripDetailPage({ id }: { id: string }) {
         <span className="mx-2">›</span>
         <span className="text-[#2B3A34]">{trip.title}</span>
       </nav>
-
       {/* 見出し */}
       <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
         <div>
@@ -128,7 +203,6 @@ export function TripDetailPage({ id }: { id: string }) {
           </span>
         </button>
       </div>
-
       {/* タブ */}
       <div className="mb-4 flex gap-1 border-b border-line">
         {(
@@ -146,7 +220,6 @@ export function TripDetailPage({ id }: { id: string }) {
           </button>
         ))}
       </div>
-
       {tab === 'itinerary' ? (
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(360px,1fr)]">
           <div className="overflow-hidden rounded-xl border border-line bg-white">
@@ -195,16 +268,25 @@ export function TripDetailPage({ id }: { id: string }) {
               )}
             </div>
           </div>
-
           <div>
-            <div className="mb-3 flex items-center justify-between">
+            <div className="mb-3 flex items-center justify-between gap-2">
               <h2 className="font-bold text-brand">日ごとの旅程</h2>
-
+              {nights > 0 && (
+                <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${missingNights > 0 ? 'bg-[#FBEDE6] text-terra' : 'bg-brand-50 text-brand'}`}>
+                  宿泊 {arrangedNights}/{nights}泊 予約済み{missingNights > 0 ? `・未手配 ${missingNights}泊` : ''}
+                </span>
+              )}
             </div>
             <DayAccordion
               startDate={trip.start_date}
+              nights={nights}
               items={trip.items}
               routes={routes}
+              accommodations={acc}
+              onAdd={onAdd}
+              onUpdate={onUpdate}
+              onDelete={onDelete}
+              onEditNight={setNightEdit}
               openDay={openDay}
               onToggle={toggleDay}
               hoverPin={hoverPin}
@@ -220,8 +302,8 @@ export function TripDetailPage({ id }: { id: string }) {
               <IconBed size={20} className="text-gold" />
               宿泊
             </h2>
-            {acc.length === 0 ? (
-              <p className="text-sm text-[#9AA69F]">宿泊の手配はまだありません</p>
+            {nights === 0 ? (
+              <p className="text-sm text-[#9AA69F]">日帰りのため宿泊はありません</p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
@@ -231,31 +313,62 @@ export function TripDetailPage({ id }: { id: string }) {
                       <th className="py-2 pr-3 font-medium">ホテル</th>
                       <th className="py-2 pr-3 font-medium">部屋</th>
                       <th className="py-2 pr-3 font-medium">食事</th>
-                      <th className="py-2 font-medium">状態</th>
+                      <th className="py-2 pr-3 font-medium">状態</th>
+                      <th className="py-2" />
                     </tr>
                   </thead>
                   <tbody>
-                    {acc.map((a) => (
-                      <tr key={a.night} className="border-b border-line/60 last:border-0">
-                        <td className="py-3 pr-3 text-[#6B7B74]">{a.night}泊目</td>
-                        <td className="py-3 pr-3">
-                          <div className="font-bold text-[#2B3A34]">{a.hotel_name}</div>
-                          <div className="text-xs text-[#9AA69F]">{a.area}</div>
-                        </td>
-                        <td className="py-3 pr-3">{a.rooms}</td>
-                        <td className="py-3 pr-3">{a.meals}</td>
-                        <td className="py-3">
-                          <span className={`rounded-md px-2.5 py-0.5 text-xs font-bold ${a.status === 'arranged' ? 'bg-brand-100 text-brand' : 'bg-gold-50 text-[#7A5D10]'}`}>
-                            {a.status === 'arranged' ? '予約済み' : a.status === 'pending' ? '予約中' : '取消'}
-                          </span>
-                        </td>
-                      </tr>
-                    ))}
+                    {Array.from({ length: nights }, (_, n) => n + 1).map((night) => {
+                      const a = acc.find((x) => x.night === night);
+                      return (
+                        <tr key={night} className="border-b border-line/60 last:border-0">
+                          <td className="py-3 pr-3 text-[#6B7B74]">
+                            {night}泊目
+                            <div className="text-xs text-[#9AA69F]">{md(addDays(trip.start_date, night - 1))}</div>
+                          </td>
+                          {a ? (
+                            <>
+                              <td className="py-3 pr-3">
+                                <div className="font-bold text-[#2B3A34]">{a.hotel_name}</div>
+                                <div className="text-xs text-[#9AA69F]">{a.area}</div>
+                              </td>
+                              <td className="py-3 pr-3">{a.rooms}</td>
+                              <td className="py-3 pr-3">{a.meals}</td>
+                              <td className="py-3 pr-3">
+                                <span
+                                  className={`rounded-md px-2.5 py-0.5 text-xs font-bold ${
+                                    a.status === 'arranged' ? 'bg-brand-100 text-brand' : a.status === 'cancelled' ? 'bg-sand text-[#8A9790]' : 'bg-gold-50 text-[#7A5D10]'
+                                  }`}
+                                >
+                                  {ACC_STATUS_LABEL[a.status]}
+                                </span>
+                              </td>
+                            </>
+                          ) : (
+                            <td colSpan={4} className="py-3 pr-3">
+                              <span className="rounded-md bg-[#FBEDE6] px-2.5 py-0.5 text-xs font-bold text-terra">未手配</span>
+                            </td>
+                          )}
+                          <td className="py-3 text-right">
+                            <button className="rounded-md border border-brand-2 px-3 py-1 text-xs font-bold text-brand-2 hover:bg-brand-50" onClick={() => setNightEdit(night)}>
+                              {a ? '変更' : '入力'}
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
+                {outsideNights.length > 0 && (
+                  <p className="mt-3 rounded-md bg-[#FBEDE6] px-3 py-2 text-xs text-terra">
+                    日程を短くしたため、{outsideNights.map((a) => `${a.night}泊目（${a.hotel_name}）`).join('、')} が旅行期間の外に残っています。ホテルへの取消連絡を忘れないでください。
+                  </p>
+                )}
+                <a href="#/hotels" className="mt-3 inline-block text-xs text-brand-2 hover:underline">
+                  ホテルへの連絡状況は「宿泊手配」で確認 ›
+                </a>
               </div>
             )}
-
             <h2 className="mb-3 mt-6 flex items-center gap-2 font-bold text-brand">
               <IconBus size={20} className="text-gold" />
               車両
@@ -280,10 +393,14 @@ export function TripDetailPage({ id }: { id: string }) {
                 ))}
               </dl>
             ) : (
-              <p className="text-sm text-[#9AA69F]">配車の手配はまだありません</p>
+              <p className="text-sm text-[#9AA69F]">
+                配車の手配はまだありません。
+                <a href="#/dispatch" className="ml-1 text-brand-2 hover:underline">
+                  配車手配で入力 ›
+                </a>
+              </p>
             )}
           </section>
-
           <section className="rounded-xl border border-line bg-white p-5">
             <h2 className="mb-3 flex items-center gap-2 font-bold text-brand">
               <IconDoc size={20} className="text-gold" />
@@ -306,8 +423,18 @@ export function TripDetailPage({ id }: { id: string }) {
           </section>
         </div>
       )}
-
       {ai && <AiPanel tripId={trip.id} onClose={() => setAi(false)} />}
+      {nightEdit !== null && (
+        <AccommodationModal
+          tripTitle={trip.title}
+          pax={trip.pax}
+          date={addDays(trip.start_date, nightEdit - 1)}
+          night={nightEdit}
+          acc={acc.find((a) => a.night === nightEdit) ?? null}
+          onClose={() => setNightEdit(null)}
+          onSave={onSaveNight}
+        />
+      )}
     </div>
   );
 }

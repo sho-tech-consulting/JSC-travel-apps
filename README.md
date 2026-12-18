@@ -57,6 +57,15 @@ npm run deploy
 社員登録を会社のメールだけに絞るときは、`ALLOWED_EMAIL_DOMAINS` に会社のドメインを入れる（例：`japan-service.co.jp`）。
 `/api/health` と `/api/auth/*` 以外の API は、ログインしていないと使えない。
 
+旅程の予定は次の API で追加・変更・削除する（どれも対象1行だけを書き換える）。
+- `POST /api/trips/:id/items`：その日の最後に追加（旅行期間の外の日は 404）
+- `PUT /api/itinerary-items/:id`：時刻・名前・メモ・地図の印・日を変更
+- `DELETE /api/itinerary-items/:id`：削除
+
+宿泊とホテルへの連絡はつながっている（`web/src/lib/hotelSync.ts`）。
+- 宿泊にホテルを入れると、「ホテルへの連絡」に未連絡で自動で追加される
+- 連絡を「確定済み」にすると、そのホテルの宿泊が「予約済み」になる（外すと「予約中」に戻る）
+
 手配・書類の更新は `PATCH /api/trips/:id/metadata`（渡した項目だけを json_set で1行更新）。
 書類の「確認」は作成者以外でないと API が受け付けない。
 
@@ -64,6 +73,17 @@ npm run deploy
 画面からは同じドメインの `/api/*` を呼び、`web/functions/api/[[path]].ts`（Pages Functions）が Workers へ中継する。
 画面と API が同じドメインになるので、iPhone の Safari でもログインできる。中継先は Pages の環境変数 `API_ORIGIN` で変えられる。
 API キーは Workers の中だけで使い、画面側には置かない。
+
+## テスト
+
+```bash
+# API（npx wrangler dev --port 8787 を動かした状態で）
+bash api/test/items.sh
+# 宿泊とホテル連絡の連携ルール
+cd web && node --experimental-strip-types --test test/hotelSync.test.ts
+# 画面の通し確認（Playwright。URL・案件ID・泊数を渡す）
+python3 web/test/e2e.py http://localhost:8788 <案件ID> <泊数>
+```
 
 ## フォルダ
 

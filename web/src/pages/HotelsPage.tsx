@@ -6,7 +6,9 @@ import { useToast } from '../components/Toast';
 import { IconBed } from '../components/Icons';
 import { PAGE_COLOR } from '../lib/labels';
 import { OrdersSection } from '../components/OrdersPanel';
-import { Chip, Empty, Modal, MonthNav, PageHeader, Segments, Tabs, TripLink, btnGhost, btnOutline, btnPrimary, inputCls, labelCls, monthRange } from '../components/ui';
+import { AccommodationModal } from '../components/AccommodationModal';
+import { saveNightPatch } from '../lib/hotelSync';
+import { Chip, Empty, MonthNav, PageHeader, Segments, Tabs, TripLink, btnOutline, monthRange } from '../components/ui';
 
 type RowStatus = 'missing' | 'pending' | 'arranged' | 'cancelled';
 interface Row {
@@ -17,14 +19,7 @@ interface Row {
   status: RowStatus;
 }
 
-const HOTELS = [
-  { name: 'ホテル那覇シティ', area: '那覇市' },
-  { name: '那覇ポートホテル', area: '那覇市' },
-  { name: 'リゾートホテル海風', area: '恩納村' },
-  { name: '美ら海ビューホテル', area: '本部町' },
-  { name: '名護ベイリゾート', area: '名護市' },
-  { name: '北谷サンセットホテル', area: '北谷町' },
-];
+
 
 const ROW_LABEL: Record<RowStatus, { label: string; tone: 'terra' | 'gold' | 'green' | 'gray' }> = {
   missing: { label: '未予約', tone: 'terra' },
@@ -33,11 +28,7 @@ const ROW_LABEL: Record<RowStatus, { label: string; tone: 'terra' | 'gold' | 'gr
   cancelled: { label: '取消', tone: 'gray' },
 };
 
-/** 人数から部屋数の目安（ツイン中心、奇数ならシングル1室） */
-export function roomsFor(pax: number): string {
-  const tw = Math.floor(pax / 2);
-  return pax % 2 === 0 ? `ツイン ${tw}室` : `ツイン ${tw}室・シングル 1室`;
-}
+export { roomsFor } from '../lib/hotelSync';
 
 export function HotelsPage() {
   const toast = useToast();
@@ -74,8 +65,8 @@ export function HotelsPage() {
 
 
   const save = async (row: Row, next: AccommodationArrangement) => {
-    const list = [...(row.trip.metadata.accommodations ?? []).filter((a) => a.night !== row.night), next].sort((a, b) => a.night - b.night);
-    await updateMetadata(row.trip.id, { accommodations: list });
+    // 宿泊と一緒に、ホテルへの連絡（未連絡の行）も自動でそろえる
+    await updateMetadata(row.trip.id, saveNightPatch(row.trip.metadata, next));
     await load();
   };
 
@@ -173,8 +164,12 @@ export function HotelsPage() {
       )}
 
       {edit && (
-        <HotelModal
-          row={edit}
+        <AccommodationModal
+          tripTitle={edit.trip.title}
+          pax={edit.trip.pax}
+          date={edit.date}
+          night={edit.night}
+          acc={edit.acc}
           onClose={() => setEdit(null)}
           onSave={async (acc) => {
             await save(edit, acc);
@@ -184,71 +179,5 @@ export function HotelsPage() {
         />
       )}
     </div>
-  );
-}
-
-function HotelModal({ row, onClose, onSave }: { row: Row; onClose: () => void; onSave: (a: AccommodationArrangement) => void }) {
-  const [a, setA] = useState<AccommodationArrangement>(
-    row.acc ?? { night: row.night, hotel_name: HOTELS[0].name, area: HOTELS[0].area, rooms: roomsFor(row.trip.pax), meals: '2食付（朝・夕）', status: 'pending' },
-  );
-  const set = <K extends keyof AccommodationArrangement>(k: K, v: AccommodationArrangement[K]) => setA((x) => ({ ...x, [k]: v }));
-  return (
-    <Modal
-      title={`${md(row.date)} の宿泊（${row.night}泊目）`}
-      onClose={onClose}
-      footer={
-        <>
-          <button className={btnGhost} onClick={onClose}>
-            キャンセル
-          </button>
-          <button className={btnPrimary} disabled={!a.hotel_name.trim()} onClick={() => onSave({ ...a, hotel_name: a.hotel_name.trim() })}>
-            保存する
-          </button>
-        </>
-      }
-    >
-      <p className="mb-4 text-sm text-[#6B7B74]">
-        {row.trip.title} ・ {row.trip.pax}名
-      </p>
-      <div className="grid grid-cols-2 gap-4">
-        <div className="col-span-2">
-          <label className={labelCls}>ホテル</label>
-          <input
-            className={inputCls}
-            value={a.hotel_name}
-            onChange={(e) => {
-              const h = HOTELS.find((x) => x.name === e.target.value);
-              setA((x) => ({ ...x, hotel_name: e.target.value, area: h ? h.area : x.area }));
-            }}
-          />
-        </div>
-        <div>
-          <label className={labelCls}>エリア</label>
-          <input className={inputCls} value={a.area} onChange={(e) => set('area', e.target.value)} />
-        </div>
-        <div>
-          <label className={labelCls}>食事</label>
-          <select className={inputCls} value={a.meals} onChange={(e) => set('meals', e.target.value)}>
-            {['2食付（朝・夕）', '朝食付', '素泊まり'].map((m) => (
-              <option key={m}>{m}</option>
-            ))}
-          </select>
-        </div>
-        <div className="col-span-2">
-          <label className={labelCls}>部屋（目安：{roomsFor(row.trip.pax)}）</label>
-          <input className={inputCls} value={a.rooms} onChange={(e) => set('rooms', e.target.value)} />
-        </div>
-        <div className="col-span-2">
-          <label className={labelCls}>状態</label>
-          <div className="flex gap-1 rounded-md border border-line p-1">
-            {(['pending', 'arranged', 'cancelled'] as const).map((s) => (
-              <button key={s} className={`flex-1 rounded-lg py-1.5 text-xs ${a.status === s ? 'bg-brand font-bold text-white' : 'text-[#44544D] hover:bg-sand'}`} onClick={() => set('status', s)}>
-                {ROW_LABEL[s].label}
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
-    </Modal>
   );
 }

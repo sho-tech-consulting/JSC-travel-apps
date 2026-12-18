@@ -29,7 +29,7 @@ app.use('/api/*', async (c, next) => {
   const handler = cors({
     // ログインの Cookie を送るので、決めた画面のドメインからだけ受け付ける
     origin: (origin) => (allowed.includes(origin) ? origin : ''),
-    allowMethods: ['GET', 'POST', 'PATCH', 'OPTIONS'],
+    allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowHeaders: ['Content-Type'],
     credentials: true,
   });
@@ -70,6 +70,14 @@ const moveTripSchema = z
   .object({ start_date: dateStr, end_date: dateStr, vehicle_id: z.string().min(1).nullable() })
   .refine((v) => v.end_date >= v.start_date, { message: '終了日は開始日以降にしてください' });
 
+const itemInputSchema = z.object({
+  day_index: z.number().int().min(0).max(30),
+  time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, '時刻は HH:MM で入力してください'),
+  title: z.string().trim().min(1, '予定の名前を入れてください').max(100),
+  note: z.string().trim().max(200).nullable(),
+  pin_label: z.string().trim().max(4).nullable(),
+});
+const updateItemSchema = itemInputSchema.extend({ sort_order: z.number().int().optional() });
 const reorderSchema = z.object({ day_index: z.number().int().min(0).max(30), sort_order: z.number().int() });
 
 const accommodationSchema = z.object({
@@ -281,6 +289,53 @@ app.patch('/api/trips/:id/metadata', async (c) => {
     .bind(...entries.map(([, v]) => JSON.stringify(v)), id)
     .run();
   if (res.meta.changes === 0) return c.json({ error: '案件が見つかりません' }, 404);
+  return c.json({ ok: true });
+});
+
+/** 予定の追加：その日の最後（今の最大の sort_order＋100）に入れる。読み直しなしの1文で済ませる */
+app.post('/api/trips/:id/items', async (c) => {
+  const tripId = c.req.param('id');
+  const parsed = itemInputSchema.safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) return c.json({ error: parsed.error.issues[0]?.message ?? '入力が正しくありません' }, 400);
+  const v = parsed.data;
+  const id = crypto.randomUUID();
+  // 案件がない、または日が旅行期間の外なら1行も入らない（julianday で泊数を出す）
+  const row = await c.env.DB.prepare(
+    `INSERT INTO itinerary_items (id, trip_id, day_index, sort_order, time, title, note, pin_label)
+     SELECT ?1, t.id, ?2,
+       COALESCE((SELECT MAX(sort_order) FROM itinerary_items WHERE trip_id = t.id AND day_index = ?2), 0) + 100,
+       ?3, ?4, ?5, ?6
+     FROM trips t
+     WHERE t.id = ?7 AND ?2 <= CAST(julianday(t.end_date) - julianday(t.start_date) AS INTEGER)
+     RETURNING *`,
+  )
+    .bind(id, v.day_index, v.time, v.title, v.note, v.pin_label, tripId)
+    .first<ItineraryItemRecord>();
+  if (!row) return c.json({ error: '案件が見つからないか、旅行期間の外の日です' }, 404);
+  return c.json(toItem(row), 201);
+});
+
+/** 予定の変更（時刻・名前・メモ・地図の印・日）：対象1行だけを UPDATE する */
+app.put('/api/itinerary-items/:id', async (c) => {
+  const id = c.req.param('id');
+  const parsed = updateItemSchema.safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) return c.json({ error: parsed.error.issues[0]?.message ?? '入力が正しくありません' }, 400);
+  const v = parsed.data;
+  const row = await c.env.DB.prepare(
+    `UPDATE itinerary_items SET day_index = ?1, time = ?2, title = ?3, note = ?4, pin_label = ?5,
+       sort_order = COALESCE(?6, sort_order), updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+     WHERE id = ?7 RETURNING *`,
+  )
+    .bind(v.day_index, v.time, v.title, v.note, v.pin_label, v.sort_order ?? null, id)
+    .first<ItineraryItemRecord>();
+  if (!row) return c.json({ error: '予定が見つかりません' }, 404);
+  return c.json(toItem(row));
+});
+
+/** 予定の削除 */
+app.delete('/api/itinerary-items/:id', async (c) => {
+  const res = await c.env.DB.prepare('DELETE FROM itinerary_items WHERE id = ?1').bind(c.req.param('id')).run();
+  if (res.meta.changes === 0) return c.json({ error: '予定が見つかりません' }, 404);
   return c.json({ ok: true });
 });
 
