@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react';
-import type { CreateTripRequest, TripStatus, TripSummary, Vehicle } from '../../../shared/types';
-import { ApiError, createTrip } from '../lib/api';
-import { addDays, diffDays } from '../lib/date';
+import type { AccommodationArrangement, CreateTripRequest, TripMetadata, TripStatus, TripSummary, Vehicle } from '../../../shared/types';
+import { ApiError, createTrip, updateMetadata } from '../lib/api';
+import { HOTELS, MEALS, roomsFor, saveNightPatch } from '../lib/hotelSync';
+import { ACC_STATUS_LABEL } from './AccommodationModal';
+import { addDays, diffDays, md } from '../lib/date';
 import { STATUS_LABEL, TYPE_LABEL } from '../lib/labels';
 import { IconClose } from './Icons';
+import { useToast } from './Toast';
 
 const LANGS = ['中国語（簡体字）', '中国語（繁体字）', '英語', '韓国語', '日本語'];
 
@@ -29,8 +32,27 @@ export function NewTripModal({
     language: LANGS[0],
     area: '',
   });
+  const toast = useToast();
   const [err, setErr] = useState('');
   const [saving, setSaving] = useState(false);
+  // 宿泊：'later' = あとで決める、'enter' = 宿泊を入れる
+  const [hotelMode, setHotelMode] = useState<'later' | 'enter'>('later');
+  const [stays, setStays] = useState<AccommodationArrangement[]>([]);
+  const nights = Math.max(0, diffDays(f.start_date, f.end_date));
+
+  // 泊数が変わったら、入力欄の行数をそろえる（入力済みの泊はそのまま残す）
+  useEffect(() => {
+    setStays((xs) =>
+      Array.from({ length: nights }, (_, n) => xs[n] ?? { night: n + 1, hotel_name: xs[n - 1]?.hotel_name ?? '', area: xs[n - 1]?.area ?? '', rooms: roomsFor(f.pax), meals: MEALS[0], status: 'pending' }),
+    );
+  }, [nights]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const setStay = (n: number, patch: Partial<AccommodationArrangement>) => setStays((xs) => xs.map((x, i) => (i === n ? { ...x, ...patch } : x)));
+  const setPax = (pax: number) => {
+    // 部屋を手で直していない泊だけ、人数に合わせて目安を入れ直す
+    setStays((xs) => xs.map((x) => (x.rooms === roomsFor(f.pax) ? { ...x, rooms: roomsFor(pax) } : x)));
+    set('pax', pax);
+  };
 
   useEffect(() => {
     const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -50,9 +72,19 @@ export function NewTripModal({
       setErr('終了日は開始日以降にしてください');
       return;
     }
+    const filled = hotelMode === 'enter' ? stays.filter((x) => x.hotel_name.trim()) : [];
     setSaving(true);
     try {
-      onCreated(await createTrip({ ...f, title: f.title.trim(), customer_name: f.customer_name.trim() }));
+      const trip = await createTrip({ ...f, title: f.title.trim(), customer_name: f.customer_name.trim() });
+      if (filled.length > 0) {
+        // 宿泊と、ホテルへの連絡（未連絡）を一緒に保存 → 宿泊手配のリストに並ぶ
+        let meta: TripMetadata = {};
+        for (const x of filled) meta = { ...meta, ...saveNightPatch(meta, { ...x, hotel_name: x.hotel_name.trim(), area: x.area.trim() }) };
+        await updateMetadata(trip.id, { accommodations: meta.accommodations, hotel_orders: meta.hotel_orders }).catch(() =>
+          toast.show('案件は登録しましたが、宿泊を保存できませんでした。案件の画面から入れ直してください', { tone: 'error', ms: 6000 }),
+        );
+      }
+      onCreated(trip);
     } catch (e) {
       setErr(e instanceof ApiError ? e.message : '登録できませんでした');
       setSaving(false);
@@ -64,14 +96,14 @@ export function NewTripModal({
 
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-black/35 p-4" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="animate-fade-in w-full max-w-lg rounded-xl bg-white shadow-2xl">
+      <div className={`animate-fade-in flex max-h-[92vh] w-full flex-col rounded-xl bg-white shadow-2xl ${hotelMode === 'enter' && nights > 0 ? 'max-w-4xl' : 'max-w-lg'}`}>
         <div className="flex items-center justify-between border-b border-line px-6 py-4">
           <h2 className="text-lg font-bold text-brand">新規案件</h2>
           <button className="rounded-full p-1.5 text-[#6B7B74] hover:bg-sand" onClick={onClose} aria-label="閉じる">
             <IconClose size={18} />
           </button>
         </div>
-        <div className="grid grid-cols-2 gap-4 px-6 py-5">
+        <div className="grid grid-cols-2 gap-4 overflow-y-auto px-6 py-5">
           <div className="col-span-2">
             <label className={label}>案件名</label>
             <input className={input} value={f.title} onChange={(e) => set('title', e.target.value)} placeholder="例：上海晴空旅行社 沖縄周遊" autoFocus />
@@ -130,7 +162,7 @@ export function NewTripModal({
           </div>
           <div>
             <label className={label}>人数</label>
-            <input type="number" min={1} className={input} value={f.pax} onChange={(e) => set('pax', Math.max(1, Number(e.target.value)))} />
+            <input type="number" min={1} aria-label="人数" className={input} value={f.pax} onChange={(e) => setPax(Math.max(1, Number(e.target.value)))} />
           </div>
           <div>
             <label className={label}>言語</label>
@@ -138,6 +170,13 @@ export function NewTripModal({
               {LANGS.map((l) => (
                 <option key={l}>{l}</option>
               ))}
+            </select>
+          </div>
+          <div>
+            <label className={label}>ホテル</label>
+            <select className={input} aria-label="ホテル" value={hotelMode} onChange={(e) => setHotelMode(e.target.value as 'later' | 'enter')}>
+              <option value="later">あとで決める</option>
+              <option value="enter">宿泊を入れる</option>
             </select>
           </div>
           <div className="col-span-2">
@@ -155,6 +194,94 @@ export function NewTripModal({
             <label className={label}>エリア</label>
             <input className={input} value={f.area} onChange={(e) => set('area', e.target.value)} placeholder="例：那覇・本部・恩納" />
           </div>
+          {hotelMode === 'enter' && nights === 0 && (
+            <p className="col-span-2 rounded-md bg-sand px-3 py-2 text-xs text-[#6B7B74]">日帰りのため宿泊はありません。泊数を1以上にすると入力できます。</p>
+          )}
+          {hotelMode === 'enter' && nights > 0 && (
+            <div className="col-span-2 rounded-lg border border-line">
+              <div className="flex items-center justify-between border-b border-line bg-sand px-3 py-2">
+                <span className="text-xs font-bold text-[#6B7B74]">宿泊（{nights}泊）</span>
+                <button
+                  type="button"
+                  className="text-xs text-brand-2 hover:underline disabled:opacity-40"
+                  disabled={!stays[0]?.hotel_name.trim()}
+                  onClick={() => setStays((xs) => xs.map((x, i) => (i === 0 ? x : { ...x, hotel_name: xs[0].hotel_name, area: xs[0].area, meals: xs[0].meals })))}
+                >
+                  1泊目と同じホテルを全泊に入れる
+                </button>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="text-left text-xs text-[#6B7B74]">
+                      <th className="px-3 py-2 font-medium">泊</th>
+                      <th className="px-1 py-2 font-medium">ホテル</th>
+                      <th className="px-1 py-2 font-medium">部屋</th>
+                      <th className="px-1 py-2 font-medium">食事</th>
+                      <th className="py-2 pl-1 pr-3 font-medium">状態</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {stays.map((x, n) => (
+                      <tr key={x.night} className="border-t border-line/60">
+                        <td className="whitespace-nowrap px-3 py-2 text-xs text-[#6B7B74]">
+                          <b className="text-[#2B3A34]">{x.night}泊目</b>
+                          <div>{md(addDays(f.start_date, n))}</div>
+                        </td>
+                        <td className="w-[34%] min-w-[180px] px-1 py-2">
+                          <input
+                            className={input}
+                            list="new-trip-hotels"
+                            aria-label={`${x.night}泊目のホテル`}
+                            placeholder="ホテル名"
+                            value={x.hotel_name}
+                            onChange={(e) => {
+                              const h = HOTELS.find((y) => y.name === e.target.value);
+                              setStay(n, { hotel_name: e.target.value, area: h ? h.area : x.area });
+                            }}
+                          />
+                        </td>
+                        <td className="min-w-[170px] px-1 py-2">
+                          <input className={input} aria-label={`${x.night}泊目の部屋`} value={x.rooms} onChange={(e) => setStay(n, { rooms: e.target.value })} />
+                        </td>
+                        <td className="min-w-[150px] px-1 py-2">
+                          <select className={input} aria-label={`${x.night}泊目の食事`} value={x.meals} onChange={(e) => setStay(n, { meals: e.target.value })}>
+                            {MEALS.map((m) => (
+                              <option key={m}>{m}</option>
+                            ))}
+                          </select>
+                        </td>
+                        <td className="min-w-[110px] py-2 pl-1 pr-3">
+                          <select
+                            className={input}
+                            aria-label={`${x.night}泊目の状態`}
+                            value={x.status}
+                            onChange={(e) => setStay(n, { status: e.target.value as AccommodationArrangement['status'] })}
+                          >
+                            {(['pending', 'arranged'] as const).map((st) => (
+                              <option key={st} value={st}>
+                                {ACC_STATUS_LABEL[st]}
+                              </option>
+                            ))}
+                          </select>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <datalist id="new-trip-hotels">
+                {HOTELS.map((h) => (
+                  <option key={h.name} value={h.name}>
+                    {h.area}
+                  </option>
+                ))}
+              </datalist>
+              <p className="border-t border-line px-3 py-2 text-xs text-[#8A9790]">
+                登録すると、入れたホテルが「宿泊手配」のリスト（ホテルへの連絡は未連絡）に並びます。ホテルを空けた泊は「未手配」になります。
+              </p>
+            </div>
+          )}
           {err && <p className="col-span-2 rounded-md bg-[#FBEDEA] px-3 py-2 text-sm text-[#9B3B2E]">{err}</p>}
         </div>
         <div className="flex justify-end gap-2 border-t border-line px-6 py-4">

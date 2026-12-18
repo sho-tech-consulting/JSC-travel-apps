@@ -83,6 +83,8 @@ bash api/test/items.sh
 cd web && node --experimental-strip-types --test test/hotelSync.test.ts
 # 画面の通し確認（Playwright。URL・案件ID・泊数を渡す）
 python3 web/test/e2e.py http://localhost:8788 <案件ID> <泊数>
+# 新規案件で宿泊を入れて登録 → 宿泊手配に並ぶか
+python3 web/test/e2e_newtrip.py http://localhost:8788
 ```
 
 ## フォルダ
