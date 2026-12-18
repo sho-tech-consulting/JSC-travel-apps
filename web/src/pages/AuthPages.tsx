@@ -1,6 +1,5 @@
 // ログイン画面・社員登録画面（Figma の L0〜L1 / R0〜R3 をもとに作成）
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import maps from '../data/maps.json';
 import { ApiError, DEMO_MODE } from '../lib/api';
 import { login, register } from '../lib/auth';
 import { useAuth } from '../components/Auth';
@@ -8,14 +7,12 @@ import { useToast } from '../components/Toast';
 
 /* ---------- 共通の部品 ---------- */
 
-const MAP_PATHS = (maps as unknown as Record<string, { paths: string }>).all.paths;
-
-/** 背景：沖縄本島のルート地図を薄く敷く */
+/** 背景：世界地図（日本と那覇から各都市への航路を描いたもの。public/world-map.svg） */
 function AuthBackground() {
   return (
-    <div className="pointer-events-none absolute inset-0 overflow-hidden bg-[#AADAFF]">
-      <svg className="absolute inset-0 h-full w-full" viewBox="-60 -40 1000 820" preserveAspectRatio="xMidYMid slice" fill="none" dangerouslySetInnerHTML={{ __html: MAP_PATHS }} />
-      <div className="absolute inset-0 bg-[linear-gradient(135deg,rgba(31,66,55,0.55),rgba(246,244,238,0.35)_55%,rgba(31,66,55,0.45))]" />
+    <div className="pointer-events-none absolute inset-0 overflow-hidden bg-brand">
+      <img src="/world-map.svg" alt="" className="absolute inset-0 h-full w-full object-cover" />
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(19,42,34,0)_40%,rgba(19,42,34,0.55)_100%)]" />
     </div>
   );
 }
