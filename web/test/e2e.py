@@ -16,6 +16,8 @@ async def main():
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome')
         pg = await b.new_page(viewport={'width': 1440, 'height': 900}, device_scale_factor=1.5)
         await pg.goto(BASE + '/')
+        await pg.evaluate("localStorage.setItem('tabi-musubi-lang', 'ja')")
+        await pg.reload()
         await pg.fill('input[type="password"]', 'demo1234')
         await pg.locator('input').first.fill('JSC-0001')
         await pg.keyboard.press('Enter')

@@ -8,9 +8,9 @@ import { ZH } from '../i18n/zh';
 
 export type Lang = 'ja' | 'en' | 'zh';
 export const LANGS: { key: Lang; label: string; short: string }[] = [
-  { key: 'ja', label: '日本語', short: 'JA' },
   { key: 'en', label: 'English', short: 'EN' },
   { key: 'zh', label: '中文（简体）', short: '中' },
+  { key: 'ja', label: '日本語', short: 'JA' },
 ];
 
 const STORE_KEY = 'tabi-musubi-lang';
@@ -22,7 +22,8 @@ function initialLang(): Lang {
   } catch {
     // 保存領域が使えなくても日本語で動かす
   }
-  return 'ja';
+  // はじめて開いたとき（まだ言語を選んでいないとき）は英語
+  return 'en';
 }
 
 let current: Lang = initialLang();
