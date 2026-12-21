@@ -23,7 +23,7 @@ async def main():
         await pg.keyboard.press('Enter')
         await pg.wait_for_timeout(1500)
         await pg.goto(f'{BASE}/#/trips/{TRIP}')
-        await pg.get_by_text('日ごとの旅程').wait_for()
+        await pg.get_by_text('Day-by-day itinerary').wait_for()
         days = await pg.locator('section button[aria-expanded]').count()
         ok('旅行の日数ぶん Day が並ぶ（予定がない日も出る）', days == NIGHTS + 1, f'{days}日')
 
@@ -40,7 +40,7 @@ async def main():
 
         # 再読み込みしても残っている（D1 に保存されている）
         await pg.reload()
-        await pg.get_by_text('日ごとの旅程').wait_for()
+        await pg.get_by_text('Day-by-day itinerary').wait_for()
         ok('再読み込みしても残る（保存されている）', await pg.get_by_text('E2Eテスト朝食').count() > 0)
 
         # 変更：名前を変えて Day2 へ移す
@@ -81,7 +81,7 @@ async def main():
         ok('入れたホテルが「ホテルへの連絡」に追加されたと出る（2回目以降は既にあるので出ない）', 'ホテルへの連絡（未連絡）に追加' in toast or '1泊目を保存しました' in toast)
 
         # 宿泊・車両・見積タブ：全泊が並び、入れたホテルが出る
-        await pg.get_by_role('button', name='宿泊・車両・見積').click()
+        await pg.get_by_role('button', name='Hotels, vehicle & quote').click()
         rows = await pg.locator('tbody tr').count()
         ok('宿泊タブに全部の泊が並ぶ（未手配の泊も出る）', rows == NIGHTS, f'{rows}行')
         ok('宿泊タブに入れたホテルが出る', await pg.locator('tbody').get_by_text('E2Eテストホテル').count() > 0)

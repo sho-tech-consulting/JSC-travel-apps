@@ -7,7 +7,7 @@ import { addDays, diffDays, md } from '../lib/date';
 import { STATUS_LABEL, vehicleLabel } from '../lib/labels';
 import { IconClose } from './Icons';
 import { useToast } from './Toast';
-import { tr, td, untd } from '../lib/i18n';
+import { tr, td, untd, hd } from '../lib/i18n';
 
 const LANGS = ['中国語（簡体字）', '中国語（繁体字）', '英語', '韓国語', '日本語'];
 
@@ -108,7 +108,7 @@ export function NewTripModal({
     <div className="fixed inset-0 z-50 grid place-items-center bg-black/35 p-4" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className={`animate-fade-in flex max-h-[92vh] w-full flex-col rounded-xl bg-white shadow-2xl ${hotelMode === 'enter' && nights > 0 ? 'max-w-4xl' : 'max-w-lg'}`}>
         <div className="flex items-center justify-between border-b border-line px-6 py-4">
-          <h2 className="text-lg font-bold text-brand">{tr('新規案件')}</h2>
+          <h2 className="text-lg font-bold text-brand">{hd('新規案件')}</h2>
           <button className="rounded-full p-1.5 text-[#6B7B74] hover:bg-sand" onClick={onClose} aria-label={tr('閉じる')}>
             <IconClose size={18} />
           </button>

@@ -19,7 +19,7 @@ import {
 import { useToast } from './Toast';
 import { DEMO_MODE, resetDemo } from '../lib/api';
 import { useAuth } from './Auth';
-import { tr, td, LangSwitch } from '../lib/i18n';
+import { tr, td, hd } from '../lib/i18n';
 
 export type NavKey = 'trips' | 'hotels' | 'dispatch' | 'docs' | 'customers';
 
@@ -78,7 +78,7 @@ function Header({ onMenu }: { onMenu: () => void }) {
         </span>
         <span className="leading-tight">
           <span className="block whitespace-nowrap text-sm font-bold tracking-wide text-brand sm:text-[15px]">Japan Service Company</span>
-          <span className="block whitespace-nowrap text-[11px] text-[#7A8A82]">{tr('旅程管理システム')}</span>
+          <span className="block whitespace-nowrap text-[11px] text-[#7A8A82]">{hd('旅程管理システム')}</span>
         </span>
       </a>
 
@@ -100,7 +100,6 @@ function Header({ onMenu }: { onMenu: () => void }) {
         {DEMO_MODE && (
           <span className="hidden text-xs text-[#9AA69F] sm:inline">{tr('デモ版')}</span>
         )}
-        <LangSwitch />
 
         <div ref={bellRef} className="relative">
           <button
@@ -116,7 +115,7 @@ function Header({ onMenu }: { onMenu: () => void }) {
           {openBell && (
             <div className="animate-fade-in absolute right-0 top-12 w-80 overflow-hidden rounded-lg border border-line bg-white shadow-xl">
               <div className="flex items-center justify-between border-b border-line px-4 py-3">
-                <span className="font-bold text-brand">{tr('お知らせ')}</span>
+                <span className="font-bold text-brand">{hd('お知らせ')}</span>
                 <button className="text-xs text-brand-2 hover:underline" onClick={toast.soon}>
                   {tr('すべて既読')}
                 </button>
@@ -213,7 +212,7 @@ function Sidebar({ active, open, onClose }: { active: NavKey; open: boolean; onC
                 {/* 見出しはタブとは別の行にする（タブの角の丸い飾りが見出しの上に出ないように） */}
                 {firstOfGroup && (
                   <li aria-hidden className={`px-3 pb-1.5 text-[10.5px] font-semibold tracking-[0.18em] text-white/40 ${i === 0 ? 'pt-1' : 'pt-5'}`}>
-                    {tr(group)}
+                    {hd(group)}
                   </li>
                 )}
                 <li className={`relative ${on ? 'tab-notch-top tab-notch-bottom' : ''}`}>
@@ -228,7 +227,7 @@ function Sidebar({ active, open, onClose }: { active: NavKey; open: boolean; onC
                     <span className={`grid h-5 w-5 shrink-0 place-items-center ${on ? 'text-brand' : 'text-white/60 group-hover:text-white'}`}>
                       <I size={19} />
                     </span>
-                    {tr(label)}
+                    {hd(label)}
                   </a>
                 </li>
               </Fragment>

@@ -16,14 +16,13 @@ export const LANGS: { key: Lang; label: string; short: string }[] = [
 const STORE_KEY = 'tabi-musubi-lang';
 
 function initialLang(): Lang {
+  // 画面は日本語に固定（見出しだけ hd() で英語）。言語の切り替えは今は出していない
   try {
-    const saved = localStorage.getItem(STORE_KEY);
-    if (saved === 'ja' || saved === 'en' || saved === 'zh') return saved;
+    localStorage.removeItem(STORE_KEY);
   } catch {
-    // 保存領域が使えなくても日本語で動かす
+    // 保存領域が使えなくても動かす
   }
-  // はじめて開いたとき（まだ言語を選んでいないとき）は英語
-  return 'en';
+  return 'ja';
 }
 
 let current: Lang = initialLang();
@@ -58,6 +57,11 @@ export function tr(ja: string, vars?: Record<string, string | number>): string {
   }
   if (vars) for (const [k, v] of Object.entries(vars)) out = out.split(`{${k}}`).join(String(v));
   return out;
+}
+
+/** 見出し（ページ名・メニュー・タブ・枠のタイトル）だけ英語にする。ほかの文言は日本語のまま */
+export function hd(ja: string): string {
+  return EN[ja] ?? ja;
 }
 
 /** { key: '日本語' } の表を、読むたびに今の言語で返す表にする（呼び出し側は今のまま使える） */
@@ -156,7 +160,7 @@ const Ctx = createContext<{ lang: Lang; setLang: (l: Lang) => void }>({ lang: cu
 export function LangProvider({ children }: { children: (lang: Lang) => ReactNode }) {
   const [lang, setLangState] = useState<Lang>(current);
   useEffect(() => {
-    document.title = `${tr('旅程管理システム')} | Japan Service Company`;
+    document.title = `${hd('旅程管理システム')} | Japan Service Company`;
   }, []);
   const setLang = useCallback((l: Lang) => {
     current = l;
@@ -166,7 +170,7 @@ export function LangProvider({ children }: { children: (lang: Lang) => ReactNode
       // 保存できなくても切り替えは効かせる
     }
     document.documentElement.lang = l === 'zh' ? 'zh-CN' : l;
-    document.title = `${tr('旅程管理システム')} | Japan Service Company`;
+    document.title = `${hd('旅程管理システム')} | Japan Service Company`;
     setLangState(l);
   }, []);
   return <Ctx.Provider value={{ lang, setLang }}>{children(lang)}</Ctx.Provider>;

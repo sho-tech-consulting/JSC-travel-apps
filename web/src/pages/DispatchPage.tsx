@@ -7,7 +7,7 @@ import { IconBus, NavBus } from '../components/Icons';
 import { useToast } from '../components/Toast';
 import { OrdersSection } from '../components/OrdersPanel';
 import { Empty, Modal, MonthNav, PageHeader, Tabs, TripLink, btnGhost, btnOutline, btnPrimary, inputCls, labelCls } from '../components/ui';
-import { tr, td } from '../lib/i18n';
+import { tr, td, hd } from '../lib/i18n';
 
 /** 乗務員の名簿（デモ用） */
 const DRIVERS = ['比嘉 健', '金城 誠', '大城 翔', '宮城 亮', '新垣 守', '玉那覇 勇', '上原 隆', '島袋 大'];
@@ -66,7 +66,7 @@ export function DispatchPage() {
   return (
     <div className="mx-auto max-w-[1400px] p-4 md:p-6">
       <PageHeader
-        title={tr('配車手配')}
+        title={hd('配車手配')}
         icon={<NavBus size={22} />}
         color={PAGE_COLOR.dispatch}
         lead={tr('バス会社への連絡と、日ごとの車両・運転手です。')}

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { DEMO_MODE, askAi } from '../lib/api';
 import { IconClose, IconSend } from './Icons';
-import { tr } from '../lib/i18n';
+import { tr, hd } from '../lib/i18n';
 
 interface Msg {
   role: 'user' | 'ai';
@@ -60,7 +60,7 @@ export function AiPanel({ tripId, onClose }: { tripId: string; onClose: () => vo
       <div className="flex items-center gap-3 bg-[#0F0F10] px-4 py-3.5 text-white">
         <AiMark size={34} />
         <div className="min-w-0 flex-1">
-          <div className="text-[15px] font-bold leading-tight">{tr('AI に相談')}</div>
+          <div className="text-[15px] font-bold leading-tight">{hd('AI に相談')}</div>
           <div className="flex items-center gap-1.5 text-[11px] text-white/60">
             <span className={`h-1.5 w-1.5 rounded-full ${DEMO_MODE ? 'bg-[#F5B841]' : 'bg-[#4ADE80]'}`} />
             DeepSeek ・ deepseek-flash{DEMO_MODE ? ` ・ ${tr('デモ（未接続）')}` : ''}

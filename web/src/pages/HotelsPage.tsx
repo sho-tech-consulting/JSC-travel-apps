@@ -9,7 +9,7 @@ import { OrdersSection } from '../components/OrdersPanel';
 import { AccommodationModal } from '../components/AccommodationModal';
 import { saveNightPatch } from '../lib/hotelSync';
 import { Chip, Empty, MonthNav, PageHeader, Segments, Tabs, TripLink, btnOutline, monthRange } from '../components/ui';
-import { tr, td } from '../lib/i18n';
+import { tr, td, hd } from '../lib/i18n';
 
 type RowStatus = 'missing' | 'pending' | 'arranged' | 'cancelled';
 interface Row {
@@ -79,7 +79,7 @@ export function HotelsPage() {
 
   return (
     <div className="mx-auto max-w-[1400px] p-4 md:p-6">
-      <PageHeader title={tr('宿泊手配')} lead={tr('ホテルへの連絡と、泊ごとの予約状況です。')} icon={<NavBed size={22} />} color={PAGE_COLOR.hotels} right={<MonthNav month={month} onChange={setMonth} />} />
+      <PageHeader title={hd('宿泊手配')} lead={tr('ホテルへの連絡と、泊ごとの予約状況です。')} icon={<NavBed size={22} />} color={PAGE_COLOR.hotels} right={<MonthNav month={month} onChange={setMonth} />} />
       <Tabs
         value={tab}
         onChange={setTab}

@@ -4,7 +4,7 @@ import { ApiError, DEMO_MODE } from '../lib/api';
 import { login, register } from '../lib/auth';
 import { useAuth } from '../components/Auth';
 import { useToast } from '../components/Toast';
-import { tr, td, getLang, LangSwitch } from '../lib/i18n';
+import { tr, td, getLang, hd } from '../lib/i18n';
 
 /* ---------- 共通の部品 ---------- */
 
@@ -29,7 +29,7 @@ function Brand() {
       </span>
       <span className="leading-tight">
         <span className="block text-[17px] font-bold tracking-wide text-brand">Japan Service Company</span>
-        <span className="block text-[10px] text-[#7A8A82]">{tr('旅程管理システム')}</span>
+        <span className="block text-[10px] text-[#7A8A82]">{hd('旅程管理システム')}</span>
       </span>
     </div>
   );
@@ -39,10 +39,6 @@ function Card({ width, children }: { width: number; children: ReactNode }) {
   return (
     <div className="relative grid min-h-full place-items-center px-4 py-10">
       <AuthBackground />
-      {/* 言語の切り替え（ログイン前でも選べる） */}
-      <div className="absolute right-4 top-4 z-10">
-        <LangSwitch dark />
-      </div>
       <div className="animate-fade-in relative w-full rounded-xl bg-white p-[41px] shadow-[0_24px_60px_-20px_rgba(15,40,30,0.45)]" style={{ maxWidth: width }}>
         {children}
       </div>
@@ -160,7 +156,7 @@ export function LoginPage() {
   return (
     <Card width={440}>
       <Brand />
-      <Heading title={tr('ログイン')} sub={tr('社員IDとパスワードを入力してください')} className="anim-rise mb-[18px] mt-[18px]" />
+      <Heading title={hd('ログイン')} sub={tr('社員IDとパスワードを入力してください')} className="anim-rise mb-[18px] mt-[18px]" />
       <form onSubmit={submit} noValidate>
         <ErrorBox msg={err} />
         <div className="space-y-[18px]">
@@ -185,7 +181,7 @@ export function LoginPage() {
       <p className="mt-[18px] text-center text-[13px] text-[#6B7B74]">
         {tr('アカウントをお持ちでない方は')}
         <a href="#/register" className="ml-1.5 font-bold text-brand-2 hover:underline">
-          {tr('社員登録')}
+          {hd('社員登録')}
         </a>
       </p>
       {DEMO_MODE && (
@@ -291,9 +287,9 @@ export function RegisterPage() {
       <Brand />
       <div className="relative mb-[18px] mt-[18px] h-[66px]">
         {phase !== 'register' && (
-          <Heading title={tr('ようこそ')} sub={tr('旅程管理システムへ')} className={`absolute inset-x-0 top-0 ${phase === 'welcome' ? 'anim-rise' : 'anim-fade-out'}`} />
+          <Heading title={hd('ようこそ')} sub={tr('旅程管理システムへ')} className={`absolute inset-x-0 top-0 ${phase === 'welcome' ? 'anim-rise' : 'anim-fade-out'}`} />
         )}
-        {phase === 'register' && <Heading title={tr('社員登録')} sub={tr('必要事項を入力して、アカウントを作成します')} className="anim-rise absolute inset-x-0 top-0" />}
+        {phase === 'register' && <Heading title={hd('社員登録')} sub={tr('必要事項を入力して、アカウントを作成します')} className="anim-rise absolute inset-x-0 top-0" />}
       </div>
       <form onSubmit={submit} noValidate>
         <ErrorBox msg={err} />
@@ -333,7 +329,7 @@ export function RegisterPage() {
       <p className="mt-[18px] text-center text-[13px] text-[#6B7B74]">
         {tr('すでにアカウントをお持ちの方は')}
         <a href="#/login" className="ml-1.5 font-bold text-brand-2 hover:underline">
-          {tr('ログイン')}
+          {hd('ログイン')}
         </a>
       </p>
     </Card>

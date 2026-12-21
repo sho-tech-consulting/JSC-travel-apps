@@ -5,7 +5,7 @@ import { md, todayISO, yen } from '../lib/date';
 import { PAGE_COLOR, STATUS_LABEL, STATUS_STYLE } from '../lib/labels';
 import { IconGlobe, IconSearch, IconUsers, NavUsers } from '../components/Icons';
 import { Empty, PageHeader } from '../components/ui';
-import { tr, td } from '../lib/i18n';
+import { tr, td, hd } from '../lib/i18n';
 
 interface Customer {
   name: string;
@@ -73,7 +73,7 @@ export function CustomersPage() {
 
   return (
     <div className="mx-auto max-w-[1400px] p-4 md:p-6">
-      <PageHeader title={tr('顧客一覧')} lead={tr('顧客名を選ぶと、案件の履歴が出ます。')} icon={<NavUsers size={22} />} color={PAGE_COLOR.customers} />
+      <PageHeader title={hd('顧客一覧')} lead={tr('顧客名を選ぶと、案件の履歴が出ます。')} icon={<NavUsers size={22} />} color={PAGE_COLOR.customers} />
       <p className="mb-4 rounded-md border border-[#F3C9C4] bg-[#FDECEA] px-4 py-2.5 text-xs font-bold text-[#C62828]">{tr('顧客一覧は、将来的に追加が可能です')}</p>
 
 
@@ -143,7 +143,7 @@ export function CustomersPage() {
                   </div>
                 ))}
               </dl>
-              <h3 className="mb-2 text-sm font-bold text-[#44544D]">{tr('案件の履歴')}</h3>
+              <h3 className="mb-2 text-sm font-bold text-[#44544D]">{hd('案件の履歴')}</h3>
               <ul className="space-y-2">
                 {[...current.trips].reverse().map((t) => {
                   const p = t.metadata.payment;

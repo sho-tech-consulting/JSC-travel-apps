@@ -12,7 +12,7 @@ import { AiMark } from '../components/AiPanel';
 import { RouteMap, type MapKey } from '../components/RouteMap';
 import { useToast } from '../components/Toast';
 import sample from '../../../shared/sample-data.json';
-import { tr, td } from '../lib/i18n';
+import { tr, td, hd } from '../lib/i18n';
 
 // 地図画像があるのはサンプルの代表案件だけ
 const MAP_TRIP_ID = (sample as { trips: { id: string }[] }).trips[0].id;
@@ -171,7 +171,7 @@ export function TripDetailPage({ id }: { id: string }) {
     <div className="mx-auto max-w-[1600px] p-4 md:p-6">
       <nav className="mb-3 text-sm text-[#6B7B74]">
         <a href="#/" className="hover:text-brand hover:underline">
-          {tr('案件一覧')}
+          {hd('案件一覧')}
         </a>
         <span className="mx-2">›</span>
         <span className="text-[#2B3A34]">{td(trip.title)}</span>
@@ -217,7 +217,7 @@ export function TripDetailPage({ id }: { id: string }) {
             className={`-mb-px border-b-[3px] px-5 py-2.5 text-sm ${tab === t.key ? 'border-gold font-bold text-brand' : 'border-transparent text-[#6B7B74] hover:text-brand'}`}
             onClick={() => setTab(t.key)}
           >
-            {tr(t.label)}
+            {hd(t.label)}
           </button>
         ))}
       </div>
@@ -274,7 +274,7 @@ export function TripDetailPage({ id }: { id: string }) {
           </div>
           <div>
             <div className="mb-3 flex items-center justify-between gap-2">
-              <h2 className="font-bold text-brand">{tr('日ごとの旅程')}</h2>
+              <h2 className="font-bold text-brand">{hd('日ごとの旅程')}</h2>
               {nights > 0 && (
                 <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${missingNights > 0 ? 'bg-[#FBEDE6] text-terra' : 'bg-brand-50 text-brand'}`}>
                   {tr('宿泊 {a}/{n}泊 予約済み', { a: arrangedNights, n: nights })}{missingNights > 0 ? tr('・未手配 {n}泊', { n: missingNights }) : ''}
@@ -304,7 +304,7 @@ export function TripDetailPage({ id }: { id: string }) {
           <section className="rounded-xl border border-line bg-white p-5 lg:col-span-2">
             <h2 className="mb-3 flex items-center gap-2 font-bold text-brand">
               <IconBed size={20} className="text-gold" />
-              {tr('宿泊')}
+              {hd('宿泊')}
             </h2>
             {nights === 0 ? (
               <p className="text-sm text-[#9AA69F]">{tr('日帰りのため宿泊はありません')}</p>
@@ -375,7 +375,7 @@ export function TripDetailPage({ id }: { id: string }) {
             )}
             <h2 className="mb-3 mt-6 flex items-center gap-2 font-bold text-brand">
               <IconBus size={20} className="text-gold" />
-              {tr('車両')}
+              {hd('車両')}
             </h2>
             {disp ? (
               <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
@@ -408,7 +408,7 @@ export function TripDetailPage({ id }: { id: string }) {
           <section className="rounded-xl border border-line bg-white p-5">
             <h2 className="mb-3 flex items-center gap-2 font-bold text-brand">
               <IconDoc size={20} className="text-gold" />
-              {tr('見積')}
+              {hd('見積')}
             </h2>
             {pay ? (
               <>

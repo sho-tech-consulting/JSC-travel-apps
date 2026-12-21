@@ -7,7 +7,7 @@ import { STATUS_LABEL, TYPE_LABEL, typeShort, vehicleLabel } from '../lib/labels
 import { IconBus, IconCalendar, IconClose, IconSearch, IconUsers } from '../components/Icons';
 import { useToast } from '../components/Toast';
 import { NewTripModal } from '../components/NewTripModal';
-import { tr, td } from '../lib/i18n';
+import { tr, td, hd } from '../lib/i18n';
 
 /** カレンダーの予定の色（Google カレンダー風の塗り） */
 const EVENT_COLOR: Record<TripStatus, string> = {
@@ -218,7 +218,7 @@ export function TripListPage({ query }: { query: string }) {
         />
 
         <div>
-          <div className="mb-1.5 text-xs font-bold text-[#6B7B74]">{tr('状態')}</div>
+          <div className="mb-1.5 text-xs font-bold text-[#6B7B74]">{hd('状態')}</div>
           {(Object.keys(EVENT_COLOR) as TripStatus[]).map((s) => (
             <label key={s} className="flex cursor-pointer items-center gap-2.5 rounded px-1 py-1 text-sm hover:bg-sand">
               <input
@@ -233,7 +233,7 @@ export function TripListPage({ query }: { query: string }) {
           ))}
         </div>
         <div>
-          <div className="mb-1.5 text-xs font-bold text-[#6B7B74]">{tr('車両')}</div>
+          <div className="mb-1.5 text-xs font-bold text-[#6B7B74]">{hd('車両')}</div>
           {(['large', 'medium', 'micro'] as VehicleType[]).map((k) => (
             <label key={k} className="flex cursor-pointer items-center gap-2.5 rounded px-1 py-1 text-sm hover:bg-sand">
               <input

@@ -2,7 +2,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { IconCalendar, IconClose } from './Icons';
 import { monthLabel, parseISO, toISO } from '../lib/date';
-import { tr, td } from '../lib/i18n';
+import { tr, td, hd } from '../lib/i18n';
 
 export function PageHeader({ title, lead, right, icon, color }: { title: string; lead: string; right?: ReactNode; icon?: ReactNode; color?: { bg: string; fg: string } }) {
   return (
@@ -159,7 +159,7 @@ export function Tabs<T extends string>({ value, options, onChange }: { value: T;
           className={`-mb-px border-b-2 px-4 py-2 text-sm ${value === o.key ? 'border-brand font-bold text-brand' : 'border-transparent text-[#6B7B74] hover:text-brand'}`}
           onClick={() => onChange(o.key)}
         >
-          {tr(o.label)}
+          {hd(o.label)}
         </button>
       ))}
     </div>

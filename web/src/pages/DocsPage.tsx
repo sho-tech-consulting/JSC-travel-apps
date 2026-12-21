@@ -8,7 +8,7 @@ import { IconCheck, IconInfo, IconPdf, IconPrint, IconShare, NavDoc } from '../c
 import { IN_FRAME, printElement, safeName, savePdf } from '../lib/docOutput';
 import { useToast } from '../components/Toast';
 import { Chip, Empty, Modal, MonthNav, PageHeader, Segments, TripLink, btnGhost, btnPrimary, monthRange } from '../components/ui';
-import { tr, td, labelTable } from '../lib/i18n';
+import { tr, td, labelTable, hd } from '../lib/i18n';
 
 export const DOC_KINDS: { kind: DocKind; label: string; short: string }[] = [
   { kind: 'quote', label: '見積書', short: '見積' },
@@ -111,7 +111,7 @@ export function DocsPage() {
 
   return (
     <div className="mx-auto max-w-[1400px] p-4 md:p-6">
-      <PageHeader title={tr('書類')} lead={tr('見積書は「作成 → 別の人が確認 → 送付」の順に進めます。')} icon={<NavDoc size={22} />} color={PAGE_COLOR.docs} right={<MonthNav month={month} onChange={setMonth} />} />
+      <PageHeader title={hd('書類')} lead={tr('見積書は「作成 → 別の人が確認 → 送付」の順に進めます。')} icon={<NavDoc size={22} />} color={PAGE_COLOR.docs} right={<MonthNav month={month} onChange={setMonth} />} />
 
 
       <div className="mb-3">
